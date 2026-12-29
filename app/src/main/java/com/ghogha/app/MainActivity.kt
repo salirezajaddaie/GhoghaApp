@@ -30,8 +30,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ghogha.app.data.AppLanguage
 import com.ghogha.app.data.RankPredictorEngine
-import com.ghogha.app.data.toFa
+import com.ghogha.app.data.fmtNum
 import com.ghogha.app.ui.screens.*
 import com.ghogha.app.ui.theme.*
 import com.ghogha.app.viewmodel.GhoghaViewModel
@@ -52,8 +53,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                GhoghaTheme { GhoghaAppRoot(vm = vm, onRequestPermission = { requestNotifPermission() }) }
+            val state by vm.state.collectAsState()
+            val dir = if (state.language == AppLanguage.FA) LayoutDirection.Rtl else LayoutDirection.Ltr
+            CompositionLocalProvider(LocalLayoutDirection provides dir) {
+                GhoghaTheme(preset = state.themePreset) {
+                    GhoghaAppRoot(vm = vm, onRequestPermission = { requestNotifPermission() })
+                }
             }
         }
     }
@@ -62,6 +67,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun GhoghaAppRoot(vm: GhoghaViewModel, onRequestPermission: () -> Unit) {
     val state by vm.state.collectAsState()
+    val isFa = state.language == AppLanguage.FA
     val toast by vm.toastMessage.collectAsState()
     var selectedTab by remember { mutableIntStateOf(0) }
     var overlayScreen by remember { mutableStateOf<String?>(null) }
@@ -73,7 +79,7 @@ private fun GhoghaAppRoot(vm: GhoghaViewModel, onRequestPermission: () -> Unit) 
         return
     }
 
-    val daysToExam = RankPredictorEngine.daysUntilExam(state.konkurProfile.examDateIso)
+    val daysToExam = RankPredictorEngine.daysUntilExam(state.konkurProfile.examDateIso).toInt()
     val atWork = vm.isCurrentlyAtWork()
 
     AuroraBackground {
@@ -84,19 +90,25 @@ private fun GhoghaAppRoot(vm: GhoghaViewModel, onRequestPermission: () -> Unit) 
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(modifier = Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(listOf(CalmSage, CalmTeal))), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Bolt, contentDescription = null, tint = Color(0xFF071310), modifier = Modifier.size(22.dp))
+                        Icon(Icons.Default.Bolt, contentDescription = null, tint = LocalGhoghaColors.current.onPrimary, modifier = Modifier.size(22.dp))
                     }
                     Column {
-                        Text("پروژه غوغا", color = TextPrimary, fontWeight = FontWeight.Black, fontSize = 15.sp)
+                        Text(if (isFa) "پروژه غوغا" else "Ghogha Focus", color = TextPrimary, fontWeight = FontWeight.Black, fontSize = 15.sp)
                         Text(
-                            if (atWork) "💼 در ساعت کاری • ${daysToExam.toInt().toFa()} روز تا کنکور" else "⏳ ${daysToExam.toInt().toFa()} روز تا کنکور ارشد",
+                            if (isFa) {
+                                if (atWork) "💼 در ساعت کاری • ${daysToExam.fmtNum(state.language)} روز تا کنکور"
+                                else "⏳ ${daysToExam.fmtNum(state.language)} روز تا کنکور ارشد"
+                            } else {
+                                if (atWork) "💼 At Work • $daysToExam days to Exam"
+                                else "⏳ $daysToExam days to MSc Exam"
+                            },
                             color = if (atWork) CalmTeal else CalmSand, fontSize = 11.sp, fontWeight = FontWeight.Bold
                         )
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TopIconBtn(Icons.Default.Mosque, overlayScreen == "prayer") { overlayScreen = if (overlayScreen == "prayer") null else "prayer" }
-                    TopIconBtn(Icons.Default.Notifications, overlayScreen == "notif") { overlayScreen = if (overlayScreen == "notif") null else "notif" }
+                    TopIconBtn(Icons.Default.Settings, overlayScreen == "notif") { overlayScreen = if (overlayScreen == "notif") null else "notif" }
                 }
             }
 
@@ -114,12 +126,12 @@ private fun GhoghaAppRoot(vm: GhoghaViewModel, onRequestPermission: () -> Unit) 
                 }
                 if (toast != null) {
                     Box(
-                        modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 20.dp, vertical = 10.dp).shadow(12.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(Color(0xF0172830)).border(1.dp, CalmSage.copy(alpha = 0.45f), RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 11.dp)
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 20.dp, vertical = 10.dp).shadow(12.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(CardBgSolid).border(1.dp, CalmSage.copy(alpha = 0.55f), RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 11.dp)
                     ) { Text(toast ?: "", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
                 }
             }
 
-            FloatingBottomNav(selectedTab = if (overlayScreen != null) -1 else selectedTab) { idx -> overlayScreen = null; selectedTab = idx }
+            FloatingBottomNav(isFa = isFa, selectedTab = if (overlayScreen != null) -1 else selectedTab) { idx -> overlayScreen = null; selectedTab = idx }
         }
     }
 }
@@ -135,17 +147,23 @@ private fun TopIconBtn(icon: ImageVector, active: Boolean, onClick: () -> Unit) 
 private data class NavTab(val label: String, val icon: ImageVector, val index: Int)
 
 @Composable
-private fun FloatingBottomNav(selectedTab: Int, onSelect: (Int) -> Unit) {
-    val tabs = listOf(
+private fun FloatingBottomNav(isFa: Boolean, selectedTab: Int, onSelect: (Int) -> Unit) {
+    val tabs = if (isFa) listOf(
         NavTab("تمرکز", Icons.Default.Timer, 0),
         NavTab("رتبه و کار", Icons.Default.TrendingUp, 1),
         NavTab("آلارم", Icons.Default.Alarm, 2),
         NavTab("فرمانده", Icons.Default.Chat, 3),
         NavTab("ماهانه", Icons.Default.CalendarMonth, 4)
+    ) else listOf(
+        NavTab("Focus", Icons.Default.Timer, 0),
+        NavTab("Rank", Icons.Default.TrendingUp, 1),
+        NavTab("Alarm", Icons.Default.Alarm, 2),
+        NavTab("Coach", Icons.Default.Chat, 3),
+        NavTab("Month", Icons.Default.CalendarMonth, 4)
     )
     Box(modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 10.dp)) {
         Row(
-            modifier = Modifier.fillMaxWidth().shadow(16.dp, RoundedCornerShape(28.dp)).clip(RoundedCornerShape(28.dp)).background(Color(0xEB122026)).border(1.dp, CardBorder.copy(alpha = 0.8f), RoundedCornerShape(28.dp)).padding(horizontal = 8.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth().shadow(10.dp, RoundedCornerShape(28.dp)).clip(RoundedCornerShape(28.dp)).background(CardBgSolid).border(1.dp, CardBorder.copy(alpha = 0.9f), RoundedCornerShape(28.dp)).padding(horizontal = 8.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically
         ) {
             tabs.forEach { tab ->

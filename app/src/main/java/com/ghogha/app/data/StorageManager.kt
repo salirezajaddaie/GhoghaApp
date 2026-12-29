@@ -19,7 +19,7 @@ class StorageManager(context: Context) {
             val subjects = if (subjectsArr != null && subjectsArr.length() > 0) {
                 (0 until subjectsArr.length()).map { i ->
                     val o = subjectsArr.getJSONObject(i)
-                    SubjectItem(o.getString("id"), o.getString("name"), o.getLong("colorHex"), o.optInt("minutes", 0))
+                    SubjectItem(o.getString("id"), o.getString("name"), o.getLong("colorHex"), o.optInt("minutes", 0), o.optInt("coefficient", 2))
                 }
             } else defaultSubjects()
 
@@ -91,7 +91,7 @@ class StorageManager(context: Context) {
 
             val psObj = j.optJSONObject("prayerSettings")
             val prayerSettings = if (psObj != null) {
-                PrayerSettings(PrayerCity.fromKey(psObj.optString("city", "tehran")), psObj.optBoolean("notifyFajr", true), psObj.optBoolean("notifyDhuhr", true), psObj.optBoolean("notifyMaghrib", true))
+                PrayerSettings(PrayerCity.fromKey(psObj.optString("city", "tehran")), psObj.optBoolean("notifyFajr", true), psObj.optBoolean("notifyDhuhr", true), psObj.optBoolean("notifyMaghrib", true), psObj.optBoolean("playAdhanAudio", true), psObj.optString("adhanUri", ""), psObj.optString("adhanName", "صدای اذان محمود آقاتی (فایل صوتی را انتخاب کنید)"))
             } else PrayerSettings()
 
             val archArr = j.optJSONArray("archivedMonths")
@@ -118,7 +118,7 @@ class StorageManager(context: Context) {
             } else NotificationPrefs()
 
             val loaded = AppState(
-                j.optBoolean("onboardingCompleted", false), j.optString("userName", "سرباز"), j.optInt("xp", 0), j.optInt("disciplineScore", 70),
+                j.optBoolean("onboardingCompleted", false), AppLanguage.fromKey(j.optString("language", "fa")), AppThemePreset.fromKey(j.optString("themePreset", "matcha_oatmeal")), j.optString("userName", "سرباز"), j.optInt("xp", 0), j.optInt("disciplineScore", 70),
                 StrictnessLevel.fromKey(j.optString("strictness", "bootcamp")), j.optBoolean("focusGuardEnabled", true), j.optInt("dailyGoalMinutes", 240),
                 j.optInt("cycleNumber", 1), j.optString("cycleStartDate", LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)),
                 j.optString("activeSubjectId", subjects.first().id), subjects, tasks, monthLogs, sessionLogs, alarms, archived,
@@ -155,10 +155,10 @@ class StorageManager(context: Context) {
 
     fun saveState(state: AppState) {
         val j = JSONObject().apply {
-            put("onboardingCompleted", state.onboardingCompleted); put("userName", state.userName); put("xp", state.xp); put("disciplineScore", state.disciplineScore)
+            put("onboardingCompleted", state.onboardingCompleted); put("language", state.language.key); put("themePreset", state.themePreset.key); put("userName", state.userName); put("xp", state.xp); put("disciplineScore", state.disciplineScore)
             put("strictness", state.strictness.key); put("focusGuardEnabled", state.focusGuardEnabled); put("dailyGoalMinutes", state.dailyGoalMinutes)
             put("cycleNumber", state.cycleNumber); put("cycleStartDate", state.cycleStartDate); put("activeSubjectId", state.activeSubjectId)
-            put("subjects", JSONArray().apply { state.subjects.forEach { s -> put(JSONObject().apply { put("id", s.id); put("name", s.name); put("colorHex", s.colorHex); put("minutes", s.minutes) }) } })
+            put("subjects", JSONArray().apply { state.subjects.forEach { s -> put(JSONObject().apply { put("id", s.id); put("name", s.name); put("colorHex", s.colorHex); put("minutes", s.minutes); put("coefficient", s.coefficient) }) } })
             put("tasks", JSONArray().apply { state.tasks.forEach { t -> put(JSONObject().apply { put("id", t.id); put("title", t.title); put("subjectId", t.subjectId); put("done", t.done) }) } })
             put("monthLogs", JSONObject().apply { state.monthLogs.forEach { (idx, l) -> put(idx.toString(), JSONObject().apply { put("dateIso", l.dateIso); put("minutes", l.minutes); put("sessions", l.sessions); put("violations", l.violations) }) } })
             put("sessionLogs", JSONArray().apply { state.sessionLogs.takeLast(200).forEach { s -> put(JSONObject().apply { put("id", s.id); put("dayIndex", s.dayIndex); put("dateIso", s.dateIso); put("subjectId", s.subjectId); put("subjectName", s.subjectName); put("startTime", s.startTime); put("endTime", s.endTime); put("durationMinutes", s.durationMinutes); put("microGoal", s.microGoal) }) } })
@@ -166,7 +166,7 @@ class StorageManager(context: Context) {
             put("personalReminders", JSONArray().apply { state.personalReminders.forEach { r -> put(JSONObject().apply { put("id", r.id); put("title", r.title); put("hour", r.hour); put("minute", r.minute); put("done", r.done) }) } })
             put("konkurProfile", JSONObject().apply { val k = state.konkurProfile; put("examDateIso", k.examDateIso); put("langPct", k.langPct); put("mathPct", k.mathPct); put("spec1Pct", k.spec1Pct); put("spec2Pct", k.spec2Pct); put("gpa", k.gpa); put("plannedDailyHours", k.plannedDailyHours) })
             put("workSchedule", JSONObject().apply { val w = state.workSchedule; put("enabled", w.enabled); put("startHour", w.startHour); put("endHour", w.endHour); put("muteTauntsDuringWork", w.muteTauntsDuringWork) })
-            put("prayerSettings", JSONObject().apply { val p = state.prayerSettings; put("city", p.city.key); put("notifyFajr", p.notifyFajr); put("notifyDhuhr", p.notifyDhuhr); put("notifyMaghrib", p.notifyMaghrib) })
+            put("prayerSettings", JSONObject().apply { val p = state.prayerSettings; put("city", p.city.key); put("notifyFajr", p.notifyFajr); put("notifyDhuhr", p.notifyDhuhr); put("notifyMaghrib", p.notifyMaghrib); put("playAdhanAudio", p.playAdhanAudio); put("adhanUri", p.adhanUri); put("adhanName", p.adhanName) })
             put("archivedMonths", JSONArray().apply { state.archivedMonths.forEach { a -> put(JSONObject().apply { put("cycleNumber", a.cycleNumber); put("startDate", a.startDate); put("endDate", a.endDate); put("totalMinutes", a.totalMinutes); put("activeDays", a.activeDays); put("totalViolations", a.totalViolations); put("bestDayMinutes", a.bestDayMinutes) }) } })
             put("chatHistory", JSONArray().apply { state.chatHistory.takeLast(30).forEach { c -> put(JSONObject().apply { put("id", c.id); put("isCoach", c.isCoach); put("text", c.text); put("showIgnitionAction", c.showIgnitionAction) }) } })
             put("notificationPrefs", JSONObject().apply { val n = state.notificationPrefs; put("enabled", n.enabled); put("wakeHour", n.wakeHour); put("sleepHour", n.sleepHour); put("intervalHours", n.intervalHours); put("fixedHours", JSONArray().apply { n.fixedHours.forEach { put(it) } }); put("tauntOnZeroStudy", n.tauntOnZeroStudy); put("tauntOnLeaveApp", n.tauntOnLeaveApp) })

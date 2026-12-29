@@ -3,47 +3,77 @@ package com.ghogha.app.data
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
+enum class AppLanguage(val key: String, val label: String) {
+    FA("fa", "فارسی"),
+    EN("en", "English");
+
+    companion object {
+        fun fromKey(k: String): AppLanguage = entries.firstOrNull { it.key == k } ?: FA
+    }
+}
+
+enum class AppThemePreset(
+    val key: String,
+    val titleFa: String,
+    val titleEn: String,
+    val isDark: Boolean
+) {
+    MATCHA_OATMEAL("matcha_oatmeal", "۱. سبز ماچا و بژ گرم (پیش‌فرض)", "1. Matcha & Warm Oatmeal", false),
+    SAGE_CREAM("sage_cream", "۲. سبز مریم‌گلی و کرم روشن", "2. Soft Sage & Cream", false),
+    CELADON_SKY("celadon_sky", "۳. سبز یشمی و آبی آسمانی", "3. Celadon Jade & Sky", false),
+    OLIVE_LINEN("olive_linen", "۴. سبز زیتونی و کتان طلایی", "4. Olive & Warm Linen", false),
+    MINT_EUCALYPTUS("mint_eucalyptus", "۵. سبز نعنایی و سفید روشن", "5. Fresh Mint & White", false),
+    SUNSET_SAND("sunset_sand", "۶. شنی گرم و هلویی آرام", "6. Warm Sand & Peach", false),
+    FOREST_EMERALD("forest_emerald", "۷. سبز جنگلی زمردی (شب)", "7. Deep Forest Emerald", true),
+    AURORA_MIDNIGHT("aurora_midnight", "۸. شفق شبانه آرام (شب)", "8. Aurora Midnight", true);
+
+    companion object {
+        fun fromKey(k: String): AppThemePreset = entries.firstOrNull { it.key == k } ?: MATCHA_OATMEAL
+    }
+}
+
 enum class StrictnessLevel(
     val key: String,
     val titleFa: String,
+    val titleEn: String,
     val subtitleFa: String,
     val penaltyMultiplier: Double
 ) {
-    SARCASTIC("sarcastic", "تیکه‌دار و کنایه‌زن", "با طعنه و تیکه مچ تنبلی رو می‌گیره", 1.0),
-    BOOTCAMP("bootcamp", "پادگانی", "دستوری، خشک و بدون پذیرش بهانه", 1.5),
-    RUTHLESS("ruthless", "بی‌رحم 🔥", "جریمه ۲ برابری و تیکه‌های سنگین", 2.0);
+    SARCASTIC("sarcastic", "تیکه‌دار و کنایه‌زن", "Sarcastic", "با طعنه و تیکه مچ تنبلی رو می‌گیره", 1.0),
+    BOOTCAMP("bootcamp", "پادگانی", "Bootcamp", "دستوری، خشک و بدون پذیرش بهانه", 1.5),
+    RUTHLESS("ruthless", "بی‌رحم 🔥", "Ruthless 🔥", "جریمه ۲ برابری و تیکه‌های سنگین", 2.0);
 
     companion object {
-        fun fromKey(k: String): StrictnessLevel =
-            entries.firstOrNull { it.key == k } ?: BOOTCAMP
+        fun fromKey(k: String): StrictnessLevel = entries.firstOrNull { it.key == k } ?: BOOTCAMP
     }
 }
 
 enum class TimerMode(
     val key: String,
     val labelFa: String,
+    val labelEn: String,
     val minutes: Int,
     val isBreak: Boolean
 ) {
-    IGNITION("ignition", "۲ دقیقه", 2, false),
-    POMODORO("pomodoro", "۲۵ دقیقه", 25, false),
-    KONKUR("konkur", "۵۰ دقیقه", 50, false),
-    BREAK("break", "استراحت", 5, true)
+    IGNITION("ignition", "۲ دقیقه", "2 min", 2, false),
+    POMODORO("pomodoro", "۲۵ دقیقه", "25 min", 25, false),
+    KONKUR("konkur", "۵۰ دقیقه", "50 min", 50, false),
+    BREAK("break", "استراحت", "Break", 5, true)
 }
 
 enum class PrayerCity(
     val key: String,
     val titleFa: String,
+    val titleEn: String,
     val lat: Double,
     val lng: Double
 ) {
-    QOM("qom", "قم", 34.6416, 50.8746),
-    TEHRAN("tehran", "تهران", 35.6892, 51.3890),
-    TABRIZ("tabriz", "تبریز", 38.0962, 46.2738);
+    QOM("qom", "قم", "Qom", 34.6416, 50.8746),
+    TEHRAN("tehran", "تهران", "Tehran", 35.6892, 51.3890),
+    TABRIZ("tabriz", "تبریز", "Tabriz", 38.0962, 46.2738);
 
     companion object {
-        fun fromKey(k: String): PrayerCity =
-            entries.firstOrNull { it.key == k } ?: TEHRAN
+        fun fromKey(k: String): PrayerCity = entries.firstOrNull { it.key == k } ?: TEHRAN
     }
 }
 
@@ -51,7 +81,10 @@ data class PrayerSettings(
     val city: PrayerCity = PrayerCity.TEHRAN,
     val notifyFajr: Boolean = true,
     val notifyDhuhr: Boolean = true,
-    val notifyMaghrib: Boolean = true
+    val notifyMaghrib: Boolean = true,
+    val playAdhanAudio: Boolean = true,
+    val adhanUri: String = "",
+    val adhanName: String = "صدای اذان محمود آقاتی (فایل صوتی را انتخاب کنید)"
 )
 
 data class WorkSchedule(
@@ -83,7 +116,8 @@ data class SubjectItem(
     val id: String,
     val name: String,
     val colorHex: Long,
-    val minutes: Int = 0
+    val minutes: Int = 0,
+    val coefficient: Int = 2 // Konkur coefficient (1..4)
 )
 
 data class TaskItem(
@@ -152,6 +186,8 @@ data class NotificationPrefs(
 
 data class AppState(
     val onboardingCompleted: Boolean = false,
+    val language: AppLanguage = AppLanguage.FA,
+    val themePreset: AppThemePreset = AppThemePreset.MATCHA_OATMEAL,
     val userName: String = "سرباز",
     val xp: Int = 0,
     val disciplineScore: Int = 70,
@@ -176,11 +212,11 @@ data class AppState(
 )
 
 fun defaultSubjects(): List<SubjectItem> = listOf(
-    SubjectItem("sub-1", "ریاضی و مبانی", 0xFF5FA8D3, 0),
-    SubjectItem("sub-2", "زبان تخصصی", 0xFF81A1C1, 0),
-    SubjectItem("sub-3", "درس تخصصی ۱", 0xFF52B788, 0),
-    SubjectItem("sub-4", "درس تخصصی ۲", 0xFFF3C677, 0),
-    SubjectItem("sub-5", "مرور و تست‌زنی", 0xFFB39DDB, 0)
+    SubjectItem("sub-1", "ریاضی و مبانی", 0xFF5A7D5A, 0, 2),
+    SubjectItem("sub-2", "زبان تخصصی", 0xFF6B8E78, 0, 2),
+    SubjectItem("sub-3", "درس تخصصی ۱", 0xFF4A6B4A, 0, 4),
+    SubjectItem("sub-4", "درس تخصصی ۲", 0xFFC27D5E, 0, 4),
+    SubjectItem("sub-5", "مرور و تست‌زنی", 0xFF8A7968, 0, 1)
 )
 
 fun defaultTasks(): List<TaskItem> = listOf(
@@ -193,7 +229,7 @@ fun defaultChat(): List<ChatMessage> = listOf(
     ChatMessage(
         id = "init-1",
         isCoach = true,
-        text = "سلام! من «فرمانده غوغا» هستم. هم حواسم به کار و درس و کنکور ارشدت هست، هم اوقات نماز و آرامشت. هر وقت خسته شدی، بهانه داشتی یا خواستی وضعیت رتبه‌ات رو بررسی کنیم، همینجا باهام حرف بزن!",
+        text = "سلام! من «فرمانده غوغا» هستم. هم حواسم به درس، کار، کنکور و نمازت هست، هم هر سوالی درباره کار با برنامه داشتی کافیه بنویسی «راهنما» تا کامل توضیح بدم!",
         showIgnitionAction = true
     )
 )
@@ -208,10 +244,23 @@ fun String.toFaDigits(): String {
     return this.map { c -> if (c in '0'..'9') fa[c - '0'] else c }.joinToString("")
 }
 
-fun rankForXp(xp: Int): String = when {
-    xp >= 2500 -> "فرمانده غوغا"
-    xp >= 1200 -> "توفان ارشد"
-    xp >= 500 -> "جنگجوی منظم"
-    xp >= 150 -> "تازه‌کار بیدار"
-    else -> "سرباز تنبل"
+fun Int.fmtNum(lang: AppLanguage): String = if (lang == AppLanguage.FA) this.toFa() else this.toString()
+fun String.fmtDigits(lang: AppLanguage): String = if (lang == AppLanguage.FA) this.toFaDigits() else this
+
+fun rankForXp(xp: Int, lang: AppLanguage = AppLanguage.FA): String = if (lang == AppLanguage.FA) {
+    when {
+        xp >= 2500 -> "فرمانده غوغا"
+        xp >= 1200 -> "توفان ارشد"
+        xp >= 500 -> "جنگجوی منظم"
+        xp >= 150 -> "تازه‌کار بیدار"
+        else -> "سرباز تنبل"
+    }
+} else {
+    when {
+        xp >= 2500 -> "Commander"
+        xp >= 1200 -> "Storm Master"
+        xp >= 500 -> "Disciplined"
+        xp >= 150 -> "Awakened"
+        else -> "Recruit"
+    }
 }

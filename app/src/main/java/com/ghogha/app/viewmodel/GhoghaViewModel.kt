@@ -67,9 +67,29 @@ class GhoghaViewModel(application: Application) : AndroidViewModel(application) 
 
     fun getRankPrediction(): RankPredictionResult {
         val s = _state.value
-        val activeLogs = s.monthLogs.values.filter { it.minutes > 0 }
-        val avgMins = if (activeLogs.isNotEmpty()) activeLogs.sumOf { it.minutes } / activeLogs.size else 0
-        return RankPredictorEngine.predict(s.konkurProfile, s.disciplineScore, avgMins)
+        return RankPredictorEngine.predict(s.konkurProfile, s.disciplineScore, s.monthLogs, s.subjects)
+    }
+
+    fun setLanguage(lang: AppLanguage) {
+        updateState { it.copy(language = lang) }
+        showToast(if (lang == AppLanguage.FA) "زبان برنامه فارسی شد 🇮🇷" else "Language switched to English 🇬🇧")
+    }
+
+    fun setThemePreset(preset: AppThemePreset) {
+        updateState { it.copy(themePreset = preset) }
+        showToast(if (_state.value.language == AppLanguage.FA) "قالب رنگی تغییر کرد 🎨" else "Theme updated 🎨")
+    }
+
+    fun addSubjectWithCoeff(name: String, coeff: Int, colorHex: Long) {
+        val c = name.trim(); if (c.isEmpty()) return
+        updateState { it.copy(subjects = it.subjects + SubjectItem("sub-${System.currentTimeMillis()}", c, colorHex, 0, coeff.coerceIn(1, 4))) }
+        showToast(if (_state.value.language == AppLanguage.FA) "درس «$c» (ضریب ${coeff.toFa()}) اضافه شد ✅" else "Subject '$c' (Coeff $coeff) added ✅")
+    }
+
+    fun updateSubject(id: String, newName: String, newCoeff: Int) {
+        val c = newName.trim(); if (c.isEmpty()) return
+        updateState { s -> s.copy(subjects = s.subjects.map { if (it.id == id) it.copy(name = c, coefficient = newCoeff.coerceIn(1, 4)) else it }) }
+        showToast(if (_state.value.language == AppLanguage.FA) "درس ویرایش شد ✅" else "Subject updated ✅")
     }
 
     fun isCurrentlyAtWork(): Boolean {
