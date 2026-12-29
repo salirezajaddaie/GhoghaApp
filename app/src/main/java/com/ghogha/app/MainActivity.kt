@@ -7,8 +7,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -17,7 +21,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
@@ -32,7 +39,7 @@ class MainActivity : ComponentActivity() {
 
     private val notifPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { /* granted or denied */ }
+    ) { }
 
     private fun requestNotifPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -68,6 +75,7 @@ private fun GhoghaAppRoot(
     val state by vm.state.collectAsState()
     val toast by vm.toastMessage.collectAsState()
     var selectedTab by remember { mutableIntStateOf(0) }
+    var showNotifSettings by remember { mutableStateOf(false) }
 
     if (!state.onboardingCompleted) {
         OnboardingScreen(
@@ -79,59 +87,162 @@ private fun GhoghaAppRoot(
         return
     }
 
-    Scaffold(
-        containerColor = ObsidianBg,
-        bottomBar = {
-            NavigationBar(containerColor = CardBg) {
-                val tabs = listOf(
-                    Triple("تمرکز", Icons.Default.Timer, 0),
-                    Triple("فرمانده", Icons.Default.Chat, 1),
-                    Triple("ماهانه", Icons.Default.CalendarMonth, 2),
-                    Triple("دروس", Icons.Default.CheckCircle, 3),
-                    Triple("نوتیف", Icons.Default.Notifications, 4)
-                )
-                tabs.forEach { (label, icon, index) ->
-                    NavigationBarItem(
-                        selected = selectedTab == index,
-                        onClick = { selectedTab = index },
-                        icon = { Icon(icon, contentDescription = label) },
-                        label = { Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = NeonEmerald,
-                            selectedTextColor = NeonEmerald,
-                            unselectedIconColor = TextMuted,
-                            unselectedTextColor = TextMuted,
-                            indicatorColor = NeonEmerald.copy(alpha = 0.15f)
+    AuroraBackground {
+        Column(modifier = Modifier.fillMaxSize()) {
+            // Sleek minimal top bar
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 18.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Brush.linearGradient(listOf(CalmSage, CalmTeal))),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.Bolt,
+                            contentDescription = null,
+                            tint = Color(0xFF071310),
+                            modifier = Modifier.size(22.dp)
                         )
+                    }
+                    Column {
+                        Text("پروژه غوغا", color = TextPrimary, fontWeight = FontWeight.Black, fontSize = 16.sp)
+                        Text("سلام ${state.userName} • تمرکز با آرامش", color = TextMuted, fontSize = 11.sp)
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(if (showNotifSettings) CalmSage.copy(alpha = 0.2f) else CardBg)
+                        .border(1.dp, if (showNotifSettings) CalmSage else CardBorder, CircleShape)
+                        .clickable { showNotifSettings = !showNotifSettings },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Default.Notifications,
+                        contentDescription = "تنظیمات نوتیف",
+                        tint = if (showNotifSettings) CalmSage else TextPrimary,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
-        }
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            when (selectedTab) {
-                0 -> FocusScreen(vm)
-                1 -> CoachScreen(vm, onJumpToFocus = { selectedTab = 0 })
-                2 -> MonthlyScreen(vm)
-                3 -> SubjectsTasksScreen(vm)
-                4 -> NotificationSettingsScreen(vm, onRequestPermission)
+
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                if (showNotifSettings) {
+                    NotificationSettingsScreen(
+                        vm = vm,
+                        onRequestPermission = onRequestPermission,
+                        onBack = { showNotifSettings = false }
+                    )
+                } else {
+                    when (selectedTab) {
+                        0 -> FocusScreen(vm)
+                        1 -> AlarmScreen(vm)
+                        2 -> CoachScreen(vm, onJumpToFocus = { selectedTab = 0 })
+                        3 -> MonthlyScreen(vm)
+                        4 -> SubjectsTasksScreen(vm)
+                    }
+                }
+
+                if (toast != null) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(horizontal = 20.dp, vertical = 10.dp)
+                            .shadow(12.dp, RoundedCornerShape(16.dp))
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color(0xF0172830))
+                            .border(1.dp, CalmSage.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+                            .padding(horizontal = 16.dp, vertical = 11.dp)
+                    ) {
+                        Text(toast ?: "", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
             }
 
-            // Floating Toast
-            if (toast != null) {
-                Box(
+            FloatingBottomNav(
+                selectedTab = if (showNotifSettings) -1 else selectedTab,
+                onSelect = { idx ->
+                    showNotifSettings = false
+                    selectedTab = idx
+                }
+            )
+        }
+    }
+}
+
+private data class NavTab(val label: String, val icon: ImageVector, val index: Int)
+
+@Composable
+private fun FloatingBottomNav(selectedTab: Int, onSelect: (Int) -> Unit) {
+    val tabs = listOf(
+        NavTab("تمرکز", Icons.Default.Timer, 0),
+        NavTab("آلارم", Icons.Default.Alarm, 1),
+        NavTab("فرمانده", Icons.Default.Chat, 2),
+        NavTab("ماهانه", Icons.Default.CalendarMonth, 3),
+        NavTab("دروس", Icons.Default.CheckCircle, 4)
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(16.dp, RoundedCornerShape(28.dp))
+                .clip(RoundedCornerShape(28.dp))
+                .background(Color(0xEB122026))
+                .border(1.dp, CardBorder.copy(alpha = 0.8f), RoundedCornerShape(28.dp))
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            tabs.forEach { tab ->
+                val isSelected = selectedTab == tab.index
+                val bgColor by animateColorAsState(
+                    targetValue = if (isSelected) CalmSage.copy(alpha = 0.18f) else Color.Transparent,
+                    label = "navBg"
+                )
+                val tintColor by animateColorAsState(
+                    targetValue = if (isSelected) CalmSage else TextMuted,
+                    label = "navTint"
+                )
+
+                Column(
                     modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(16.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color(0xEE1E293B))
-                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                        .weight(1f)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(bgColor)
+                        .clickable { onSelect(tab.index) }
+                        .padding(vertical = 7.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Text(toast ?: "", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Icon(
+                        imageVector = tab.icon,
+                        contentDescription = tab.label,
+                        tint = tintColor,
+                        modifier = Modifier.size(21.dp)
+                    )
+                    Text(
+                        text = tab.label,
+                        color = tintColor,
+                        fontSize = 10.sp,
+                        fontWeight = if (isSelected) FontWeight.Black else FontWeight.Medium
+                    )
                 }
             }
         }

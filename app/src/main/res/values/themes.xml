@@ -1,6 +1,6 @@
 <resources>
     <style name="Theme.GhoghaApp" parent="android:Theme.Material.NoActionBar">
-        <item name="android:statusBarColor">#090E1A</item>
-        <item name="android:navigationBarColor">#090E1A</item>
+        <item name="android:statusBarColor">#0F171A</item>
+        <item name="android:navigationBarColor">#0F171A</item>
     </style>
 </resources>

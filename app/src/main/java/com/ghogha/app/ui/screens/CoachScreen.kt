@@ -32,16 +32,10 @@ fun CoachScreen(vm: GhoghaViewModel, onJumpToFocus: () -> Unit) {
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // Strictness selector bar
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             StrictnessLevel.entries.forEach { level ->
-                val sel = state.strictness == level
                 FilterChip(
-                    selected = sel,
+                    selected = state.strictness == level,
                     onClick = { vm.setStrictness(level) },
                     label = { Text(level.titleFa, fontSize = 11.sp) },
                     modifier = Modifier.weight(1f)
@@ -49,11 +43,7 @@ fun CoachScreen(vm: GhoghaViewModel, onJumpToFocus: () -> Unit) {
             }
         }
 
-        // Chat list
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
+        LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(state.chatHistory, key = { it.id }) { msg ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -63,17 +53,17 @@ fun CoachScreen(vm: GhoghaViewModel, onJumpToFocus: () -> Unit) {
                         modifier = Modifier
                             .fillMaxWidth(0.88f)
                             .clip(RoundedCornerShape(18.dp))
-                            .background(if (msg.isCoach) NeonRose.copy(alpha = 0.14f) else Color(0xFF1E293B))
+                            .background(if (msg.isCoach) CardBg else CalmSage.copy(alpha = 0.16f))
                             .border(
                                 1.dp,
-                                if (msg.isCoach) NeonRose.copy(alpha = 0.35f) else CardBorder,
+                                if (msg.isCoach) CardBorder else CalmSage.copy(alpha = 0.4f),
                                 RoundedCornerShape(18.dp)
                             )
                             .padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         if (msg.isCoach) {
-                            Text("🫡 فرمانده غوغا:", color = NeonRose, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                            Text("🫡 فرمانده غوغا:", color = CalmSand, fontSize = 11.sp, fontWeight = FontWeight.Black)
                         }
                         Text(msg.text, color = TextPrimary, fontSize = 13.sp, lineHeight = 20.sp)
                         if (msg.showIgnitionAction) {
@@ -84,9 +74,9 @@ fun CoachScreen(vm: GhoghaViewModel, onJumpToFocus: () -> Unit) {
                                 },
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = NeonAmber)
+                                colors = ButtonDefaults.buttonColors(containerColor = CalmSage)
                             ) {
-                                Text("شروع ۲ دقیقه‌ای همین الان ⚡", color = Color(0xFF090E1A), fontWeight = FontWeight.Black, fontSize = 12.sp)
+                                Text("شروع ۲ دقیقه‌ای همین الان ⚡", color = Color(0xFF0A1412), fontWeight = FontWeight.Black, fontSize = 12.sp)
                             }
                         }
                     }
@@ -94,33 +84,16 @@ fun CoachScreen(vm: GhoghaViewModel, onJumpToFocus: () -> Unit) {
             }
         }
 
-        // Quick excuses row
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            listOf(
-                "حوصله ندارم",
-                "خسته‌ام",
-                "از فردا جدی می‌خونم",
-                "تمرکز ندارم",
-                "تحلیل بی‌رحمانه عملکرد"
-            ).forEach { excuse ->
-                AssistChip(
-                    onClick = { vm.sendChatMessage(excuse) },
-                    label = { Text(excuse, fontSize = 11.sp) }
-                )
+            listOf("حوصله ندارم", "خسته‌ام", "از فردا جدی می‌خونم", "تمرکز ندارم", "تحلیل بی‌رحمانه عملکرد").forEach { excuse ->
+                AssistChip(onClick = { vm.sendChatMessage(excuse) }, label = { Text(excuse, fontSize = 11.sp) })
             }
         }
 
-        // Input bar
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = input,
                 onValueChange = { input = it },
@@ -137,9 +110,9 @@ fun CoachScreen(vm: GhoghaViewModel, onJumpToFocus: () -> Unit) {
                     }
                 },
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = NeonRose)
+                colors = ButtonDefaults.buttonColors(containerColor = CalmSage)
             ) {
-                Text("ارسال ⚡", color = Color.White, fontWeight = FontWeight.Black)
+                Text("ارسال", color = Color(0xFF0A1412), fontWeight = FontWeight.Black)
             }
         }
     }

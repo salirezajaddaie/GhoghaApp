@@ -39,35 +39,24 @@ fun OnboardingScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(ObsidianBg)
+            .background(CalmBg)
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Spacer(Modifier.height(8.dp))
-        Text(
-            "⚡ خوش اومدی به پروژه غوغا",
-            color = TextPrimary,
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Black
-        )
-        Text(
-            "قبل از شروع، به فرمانده بگو چجوری، کی‌ها و با چه لحنی مچ تنبلیت رو بگیره!",
-            color = TextMuted,
-            fontSize = 13.sp
-        )
+        Text("🌿 خوش اومدی به پروژه غوغا", color = TextPrimary, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        Text("فضای آرام برای تمرکز عمیق، اما بدون رحم به تنبلی!", color = TextMuted, fontSize = 13.sp)
 
-        // Name
         OutlinedTextField(
             value = userName,
             onValueChange = { userName = it },
-            label = { Text("اسمت چیه؟ (برای صدا زدنت تو نوتیف‌ها)") },
+            label = { Text("اسمت چیه؟ (برای صدا زدنت تو نوتیف و آلارم)") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp)
         )
 
-        // Strictness selector
         Text("۱. لحن فرمانده و نوتیفیکیشن‌ها چجوری باشه؟", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
         StrictnessLevel.entries.forEach { level ->
             val selected = strictness == level
@@ -75,8 +64,8 @@ fun OnboardingScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(if (selected) NeonRose.copy(alpha = 0.16f) else CardBg)
-                    .border(1.dp, if (selected) NeonRose else CardBorder, RoundedCornerShape(16.dp))
+                    .background(if (selected) CalmSage.copy(alpha = 0.14f) else CardBg)
+                    .border(1.dp, if (selected) CalmSage else CardBorder, RoundedCornerShape(16.dp))
                     .clickable { strictness = level }
                     .padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -90,7 +79,6 @@ fun OnboardingScreen(
             }
         }
 
-        // Notification schedule
         Text("۲. چه ساعت‌هایی بیداری و هر چند ساعت نوتیف بدم؟", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
         Column(
             modifier = Modifier
@@ -101,30 +89,16 @@ fun OnboardingScreen(
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text("شروع روز (بیداری): ساعت ${wakeHour.toFa()}:۰۰", color = NeonCyan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            Slider(
-                value = wakeHour.toFloat(),
-                onValueChange = { wakeHour = it.toInt() },
-                valueRange = 5f..12f,
-                steps = 6
-            )
+            Text("شروع روز (بیداری): ساعت ${wakeHour.toFa()}:۰۰", color = CalmTeal, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Slider(value = wakeHour.toFloat(), onValueChange = { wakeHour = it.toInt() }, valueRange = 5f..12f, steps = 6)
 
-            Text("پایان روز (خواب): ساعت ${sleepHour.toFa()}:۰۰", color = NeonAmber, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            Slider(
-                value = sleepHour.toFloat(),
-                onValueChange = { sleepHour = it.toInt() },
-                valueRange = 19f..23f,
-                steps = 3
-            )
+            Text("پایان روز (خواب): ساعت ${sleepHour.toFa()}:۰۰", color = CalmSand, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Slider(value = sleepHour.toFloat(), onValueChange = { sleepHour = it.toInt() }, valueRange = 19f..23f, steps = 3)
 
             Text("فاصله مچ‌گیری (هر چند ساعت نوتیف بفرستم؟):", color = TextPrimary, fontSize = 13.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(1, 2, 3, 4).forEach { h ->
-                    FilterChip(
-                        selected = intervalHours == h,
-                        onClick = { intervalHours = h },
-                        label = { Text("هر ${h.toFa()} ساعت") }
-                    )
+                    FilterChip(selected = intervalHours == h, onClick = { intervalHours = h }, label = { Text("هر ${h.toFa()} ساعت") })
                 }
             }
 
@@ -138,13 +112,8 @@ fun OnboardingScreen(
             }
         }
 
-        // Daily goal
         Text("۳. هدف مطالعه روزانه‌ات چقدره؟ (${(dailyGoalMins / 60).toFa()} ساعت)", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-        Slider(
-            value = dailyGoalMins.toFloat(),
-            onValueChange = { dailyGoalMins = (it.toInt() / 30) * 30 },
-            valueRange = 60f..600f
-        )
+        Slider(value = dailyGoalMins.toFloat(), onValueChange = { dailyGoalMins = (it.toInt() / 30) * 30 }, valueRange = 60f..600f)
 
         Button(
             onClick = {
@@ -163,20 +132,16 @@ fun OnboardingScreen(
                     )
                 )
             },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(54.dp),
+            modifier = Modifier.fillMaxWidth().height(54.dp),
             shape = RoundedCornerShape(18.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
             contentPadding = PaddingValues()
         ) {
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Brush.horizontalGradient(listOf(NeonRose, NeonAmber))),
+                modifier = Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(CalmSage, CalmTeal))),
                 contentAlignment = Alignment.Center
             ) {
-                Text("تایید، فعال‌سازی نوتیف و ورود به اتاق فرمان ⚡", color = Color(0xFF090E1A), fontWeight = FontWeight.Black, fontSize = 14.sp)
+                Text("تایید و ورود به اتاق فرمان 🌿", color = Color(0xFF0A1412), fontWeight = FontWeight.Black, fontSize = 14.sp)
             }
         }
         Spacer(Modifier.height(16.dp))

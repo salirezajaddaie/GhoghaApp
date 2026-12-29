@@ -25,10 +25,10 @@ enum class TimerMode(
     val minutes: Int,
     val isBreak: Boolean
 ) {
-    IGNITION("ignition", "۲ دقیقه (استارت)", 2, false),
+    IGNITION("ignition", "۲ دقیقه", 2, false),
     POMODORO("pomodoro", "۲۵ دقیقه", 25, false),
-    KONKUR("konkur", "۵۰ دقیقه (کنکوری)", 50, false),
-    BREAK("break", "استراحت (۵د)", 5, true)
+    KONKUR("konkur", "۵۰ دقیقه", 50, false),
+    BREAK("break", "استراحت", 5, true)
 }
 
 data class SubjectItem(
@@ -45,8 +45,30 @@ data class TaskItem(
     val done: Boolean = false
 )
 
+data class StudySessionLog(
+    val id: String,
+    val dayIndex: Int,
+    val dateIso: String,
+    val subjectId: String,
+    val subjectName: String,
+    val startTime: String, // HH:mm
+    val endTime: String,   // HH:mm
+    val durationMinutes: Int,
+    val microGoal: String = ""
+)
+
+data class AlarmItem(
+    val id: Int,
+    val hour: Int,
+    val minute: Int,
+    val label: String = "بیدارباش مطالعه",
+    val enabled: Boolean = true,
+    val ringtoneUri: String = "",
+    val ringtoneName: String = "صدای زنگ پیش‌فرض گوشی"
+)
+
 data class DayLog(
-    val dayIndex: Int, // 1..30 within current monthly cycle
+    val dayIndex: Int,
     val dateIso: String,
     val minutes: Int = 0,
     val sessions: Int = 0,
@@ -93,18 +115,20 @@ data class AppState(
     val activeSubjectId: String = "sub-1",
     val subjects: List<SubjectItem> = defaultSubjects(),
     val tasks: List<TaskItem> = defaultTasks(),
-    val monthLogs: Map<Int, DayLog> = emptyMap(), // key = 1..30
+    val monthLogs: Map<Int, DayLog> = emptyMap(),
+    val sessionLogs: List<StudySessionLog> = emptyList(),
+    val alarms: List<AlarmItem> = emptyList(),
     val archivedMonths: List<ArchivedMonth> = emptyList(),
     val chatHistory: List<ChatMessage> = defaultChat(),
     val notificationPrefs: NotificationPrefs = NotificationPrefs()
 )
 
 fun defaultSubjects(): List<SubjectItem> = listOf(
-    SubjectItem("sub-1", "ریاضی و مبانی", 0xFF06B6D4, 0),
-    SubjectItem("sub-2", "زبان تخصصی", 0xFF3B82F6, 0),
-    SubjectItem("sub-3", "درس تخصصی ۱", 0xFF10B981, 0),
-    SubjectItem("sub-4", "درس تخصصی ۲", 0xFFF59E0B, 0),
-    SubjectItem("sub-5", "مرور و تست‌زنی", 0xFFF43F5E, 0)
+    SubjectItem("sub-1", "ریاضی و مبانی", 0xFF5FA8D3, 0),
+    SubjectItem("sub-2", "زبان تخصصی", 0xFF81A1C1, 0),
+    SubjectItem("sub-3", "درس تخصصی ۱", 0xFF52B788, 0),
+    SubjectItem("sub-4", "درس تخصصی ۲", 0xFFF3C677, 0),
+    SubjectItem("sub-5", "مرور و تست‌زنی", 0xFFB39DDB, 0)
 )
 
 fun defaultTasks(): List<TaskItem> = listOf(
@@ -117,7 +141,7 @@ fun defaultChat(): List<ChatMessage> = listOf(
     ChatMessage(
         id = "init-1",
         isCoach = true,
-        text = "سلام! من «فرمانده غوغا» هستم. قراره ۳۰ روز زیر ذره‌بین من باشی و بعد ماه جدید از اول شروع بشه. اگه تنبلی کنی نه تنها نوتیف تیکه‌دار می‌گیری، نمره انضباطتم سقوط می‌کنه! یا بهانه بیار تا خردش کنم، یا همین الان ۲ دقیقه شروع کن.",
+        text = "سلام! من «فرمانده غوغا» هستم. قراره ۳۰ روز زیر ذره‌بین من باشی، ساعت دقیق مطالعه‌ات ثبت بشه و حتی با آلارم ۴ پیامی بیدارت کنم! یا بهانه بیار تا خردش کنم، یا همین الان ۲ دقیقه شروع کن.",
         showIgnitionAction = true
     )
 )

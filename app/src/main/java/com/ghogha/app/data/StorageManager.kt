@@ -59,6 +59,40 @@ class StorageManager(context: Context) {
                 }
             }
 
+            val sessArr = j.optJSONArray("sessionLogs")
+            val sessionLogs = if (sessArr != null) {
+                (0 until sessArr.length()).map { i ->
+                    val o = sessArr.getJSONObject(i)
+                    StudySessionLog(
+                        id = o.getString("id"),
+                        dayIndex = o.optInt("dayIndex", 1),
+                        dateIso = o.optString("dateIso", ""),
+                        subjectId = o.optString("subjectId", ""),
+                        subjectName = o.optString("subjectName", ""),
+                        startTime = o.optString("startTime", "00:00"),
+                        endTime = o.optString("endTime", "00:00"),
+                        durationMinutes = o.optInt("durationMinutes", 0),
+                        microGoal = o.optString("microGoal", "")
+                    )
+                }
+            } else emptyList()
+
+            val alarmsArr = j.optJSONArray("alarms")
+            val alarms = if (alarmsArr != null) {
+                (0 until alarmsArr.length()).map { i ->
+                    val o = alarmsArr.getJSONObject(i)
+                    AlarmItem(
+                        id = o.getInt("id"),
+                        hour = o.getInt("hour"),
+                        minute = o.getInt("minute"),
+                        label = o.optString("label", "بیدارباش مطالعه"),
+                        enabled = o.optBoolean("enabled", true),
+                        ringtoneUri = o.optString("ringtoneUri", ""),
+                        ringtoneName = o.optString("ringtoneName", "صدای زنگ پیش‌فرض گوشی")
+                    )
+                }
+            } else emptyList()
+
             val archArr = j.optJSONArray("archivedMonths")
             val archived = if (archArr != null) {
                 (0 until archArr.length()).map { i ->
@@ -119,6 +153,8 @@ class StorageManager(context: Context) {
                 subjects = subjects,
                 tasks = tasks,
                 monthLogs = monthLogs,
+                sessionLogs = sessionLogs,
+                alarms = alarms,
                 archivedMonths = archived,
                 chatHistory = chat.takeLast(30),
                 notificationPrefs = notifPrefs
@@ -129,10 +165,6 @@ class StorageManager(context: Context) {
         }
     }
 
-    /**
-     * Automatically archives the completed 30-day month and resets from Day 1
-     * once 30 days have passed since cycleStartDate.
-     */
     fun checkMonthlyRollover(state: AppState): AppState {
         val today = LocalDate.now()
         val start = try {
@@ -159,6 +191,7 @@ class StorageManager(context: Context) {
                 cycleNumber = state.cycleNumber + 1,
                 cycleStartDate = today.format(DateTimeFormatter.ISO_LOCAL_DATE),
                 monthLogs = emptyMap(),
+                sessionLogs = emptyList(),
                 archivedMonths = listOf(archive) + state.archivedMonths
             )
             saveState(rolled)
@@ -220,6 +253,36 @@ class StorageManager(context: Context) {
                         put("minutes", log.minutes)
                         put("sessions", log.sessions)
                         put("violations", log.violations)
+                    })
+                }
+            })
+
+            put("sessionLogs", JSONArray().apply {
+                state.sessionLogs.takeLast(200).forEach { s ->
+                    put(JSONObject().apply {
+                        put("id", s.id)
+                        put("dayIndex", s.dayIndex)
+                        put("dateIso", s.dateIso)
+                        put("subjectId", s.subjectId)
+                        put("subjectName", s.subjectName)
+                        put("startTime", s.startTime)
+                        put("endTime", s.endTime)
+                        put("durationMinutes", s.durationMinutes)
+                        put("microGoal", s.microGoal)
+                    })
+                }
+            })
+
+            put("alarms", JSONArray().apply {
+                state.alarms.forEach { a ->
+                    put(JSONObject().apply {
+                        put("id", a.id)
+                        put("hour", a.hour)
+                        put("minute", a.minute)
+                        put("label", a.label)
+                        put("enabled", a.enabled)
+                        put("ringtoneUri", a.ringtoneUri)
+                        put("ringtoneName", a.ringtoneName)
                     })
                 }
             })

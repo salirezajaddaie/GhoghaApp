@@ -3,6 +3,7 @@ package com.ghogha.app.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.ghogha.app.alarm.AlarmScheduler
 import com.ghogha.app.data.*
 import com.ghogha.app.notifications.NotificationHelper
 import kotlinx.coroutines.Job
@@ -12,10 +13,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 class GhoghaViewModel(application: Application) : AndroidViewModel(application) {
     private val storage = StorageManager(application)
+    private val timeFmt = DateTimeFormatter.ofPattern("HH:mm")
 
     private val _state = MutableStateFlow(storage.loadState())
     val state: StateFlow<AppState> = _state.asStateFlow()
@@ -43,11 +46,13 @@ class GhoghaViewModel(application: Application) : AndroidViewModel(application) 
 
     private var timerJob: Job? = null
     private var lastLeaveViolationMs = 0L
+    private var sessionStartTimeStr: String = ""
 
     init {
         NotificationHelper.createChannel(application)
         if (_state.value.onboardingCompleted) {
             NotificationHelper.scheduleReminders(application, _state.value.notificationPrefs)
+            AlarmScheduler.rescheduleAll(application, _state.value.alarms)
         }
     }
 
@@ -60,6 +65,9 @@ class GhoghaViewModel(application: Application) : AndroidViewModel(application) 
             dateIso = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)
         )
     }
+
+    fun sessionsForDay(dayIndex: Int): List<StudySessionLog> =
+        _state.value.sessionLogs.filter { it.dayIndex == dayIndex }.reversed()
 
     private fun updateState(transform: (AppState) -> AppState) {
         val next = transform(_state.value)
@@ -91,7 +99,7 @@ class GhoghaViewModel(application: Application) : AndroidViewModel(application) 
             )
         }
         NotificationHelper.scheduleReminders(getApplication(), notifPrefs)
-        showToast("اتاق فرمان آماده شد! بدون بهانه شروع کن 🔥")
+        showToast("اتاق فرمان آماده شد! با آرامش و قدرت شروع کن 🌿")
     }
 
     fun updateNotificationPrefs(prefs: NotificationPrefs) {
@@ -112,6 +120,48 @@ class GhoghaViewModel(application: Application) : AndroidViewModel(application) 
         )
         NotificationHelper.showNotification(getApplication(), title, body, id = 3001)
         showToast("نوتیفیکیشن تستی ارسال شد 🔔")
+    }
+
+    // Alarm management
+    fun addAlarm(hour: Int, minute: Int, label: String, ringtoneUri: String, ringtoneName: String) {
+        val nextId = ((_state.value.alarms.maxOfOrNull { it.id } ?: 100) + 1)
+        val alarm = AlarmItem(
+            id = nextId,
+            hour = hour,
+            minute = minute,
+            label = label.ifBlank { "بیدارباش مطالعه" },
+            enabled = true,
+            ringtoneUri = ringtoneUri,
+            ringtoneName = ringtoneName
+        )
+        updateState { it.copy(alarms = it.alarms + alarm) }
+        AlarmScheduler.scheduleAlarm(getApplication(), alarm)
+        val tStr = "${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}".toFaDigits()
+        showToast("آلارم برای ساعت $tStr تنظیم شد ⏰")
+    }
+
+    fun toggleAlarm(alarmId: Int, enabled: Boolean) {
+        var target: AlarmItem? = null
+        updateState { s ->
+            val updated = s.alarms.map { a ->
+                if (a.id == alarmId) {
+                    val u = a.copy(enabled = enabled)
+                    target = u
+                    u
+                } else a
+            }
+            s.copy(alarms = updated)
+        }
+        target?.let {
+            if (enabled) AlarmScheduler.scheduleAlarm(getApplication(), it)
+            else AlarmScheduler.cancelAlarm(getApplication(), it.id)
+        }
+    }
+
+    fun deleteAlarm(alarmId: Int) {
+        AlarmScheduler.cancelAlarm(getApplication(), alarmId)
+        updateState { s -> s.copy(alarms = s.alarms.filterNot { it.id == alarmId }) }
+        showToast("آلارم حذف شد")
     }
 
     fun setStrictness(level: StrictnessLevel) {
@@ -143,7 +193,7 @@ class GhoghaViewModel(application: Application) : AndroidViewModel(application) 
 
     fun startTwoMinuteIgnition() {
         if (_isRunning.value && !_timerMode.value.isBreak) {
-            showToast("الان در حال تمرکز هستی! ادامه بده 🔥")
+            showToast("الان در حال تمرکز هستی! ادامه بده 🌿")
             return
         }
         stopTimerInternal()
@@ -174,6 +224,7 @@ class GhoghaViewModel(application: Application) : AndroidViewModel(application) 
     private fun startTimerInternal() {
         if (_isRunning.value) return
         _isRunning.value = true
+        sessionStartTimeStr = LocalTime.now().format(timeFmt)
         timerJob = viewModelScope.launch {
             while (_remainingSeconds.value > 0 && _isRunning.value) {
                 delay(1000)
@@ -215,7 +266,7 @@ class GhoghaViewModel(application: Application) : AndroidViewModel(application) 
             val msg = ChatMessage(
                 id = "abort-${System.currentTimeMillis()}",
                 isCoach = true,
-                text = "رسماً اعتراف کردی تسلیم تنبلی شدی! -${xpPen.toFa()} XP و -${discPen.toFa()}٪ انضباط جریمه شدی. هر وقت غیرتت جوش اومد دکمه ۲ دقیقه‌ای اینجاست.",
+                text = "رسماً اعتراف کردی تسلیم تنبلی شدی! -${xpPen.toFa()} XP و -${discPen.toFa()}٪ انضباط جریمه شدی. هر وقت آماده بودی دکمه ۲ دقیقه‌ای اینجاست.",
                 showIgnitionAction = true
             )
             s.copy(
@@ -269,7 +320,7 @@ class GhoghaViewModel(application: Application) : AndroidViewModel(application) 
         if (mode.isBreak) {
             _timerMode.value = TimerMode.POMODORO
             _remainingSeconds.value = TimerMode.POMODORO.minutes * 60
-            showToast("استراحت تمام شد! برگرد به میدان نبرد 💪")
+            showToast("استراحت تمام شد! با آرامش برگرد سر درس 🌿")
             return
         }
 
@@ -277,21 +328,37 @@ class GhoghaViewModel(application: Application) : AndroidViewModel(application) 
         val dayIdx = currentCycleDay()
         val curLog = todayLog()
         val xpGain = if (mode == TimerMode.IGNITION) 15 else mins * 2
+        val endTimeStr = LocalTime.now().format(timeFmt)
+        val startStr = sessionStartTimeStr.ifBlank { LocalTime.now().minusMinutes(mins.toLong()).format(timeFmt) }
+        val goalSnapshot = _microGoal.value.trim()
 
         updateState { s ->
+            val activeSub = s.subjects.firstOrNull { it.id == s.activeSubjectId } ?: s.subjects.first()
             val updatedLogs = s.monthLogs.toMutableMap()
             updatedLogs[dayIdx] = curLog.copy(
                 minutes = curLog.minutes + mins,
                 sessions = curLog.sessions + 1
             )
             val updatedSubjects = s.subjects.map { sub ->
-                if (sub.id == s.activeSubjectId) sub.copy(minutes = sub.minutes + mins) else sub
+                if (sub.id == activeSub.id) sub.copy(minutes = sub.minutes + mins) else sub
             }
+            val newSession = StudySessionLog(
+                id = "sess-${System.currentTimeMillis()}",
+                dayIndex = dayIdx,
+                dateIso = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE),
+                subjectId = activeSub.id,
+                subjectName = activeSub.name,
+                startTime = startStr,
+                endTime = endTimeStr,
+                durationMinutes = mins,
+                microGoal = goalSnapshot
+            )
             s.copy(
                 xp = s.xp + xpGain,
                 disciplineScore = (s.disciplineScore + if (mode == TimerMode.IGNITION) 3 else 6).coerceAtMost(100),
                 monthLogs = updatedLogs,
-                subjects = updatedSubjects
+                subjects = updatedSubjects,
+                sessionLogs = s.sessionLogs + newSession
             )
         }
 
@@ -299,11 +366,11 @@ class GhoghaViewModel(application: Application) : AndroidViewModel(application) 
         _microGoal.value = ""
         NotificationHelper.showNotification(
             getApplication(),
-            "🔥 جلسه ${mins.toFa()} دقیقه‌ای تکمیل شد!",
-            "+${xpGain.toFa()} XP گرفتی. عالی بود، همینجوری ادامه بده!",
+            "🌿 جلسه ${mins.toFa()} دقیقه‌ای تکمیل شد!",
+            "از ${startStr.toFaDigits()} تا ${endTimeStr.toFaDigits()} ثبت شد (+${xpGain.toFa()} XP)",
             id = 5001
         )
-        showToast("🔥 ${mins.toFa()} دقیقه ثبت شد (+${xpGain.toFa()} XP)")
+        showToast("🌿 ${mins.toFa()} دقیقه (${startStr.toFaDigits()} تا ${endTimeStr.toFaDigits()}) ثبت شد")
         if (mode == TimerMode.IGNITION) {
             _showIgnitionDoneDialog.value = true
         }
@@ -317,7 +384,6 @@ class GhoghaViewModel(application: Application) : AndroidViewModel(application) 
         startTimerInternal()
     }
 
-    // Coach chat
     fun sendChatMessage(text: String) {
         val clean = text.trim()
         if (clean.isEmpty()) return
@@ -341,7 +407,6 @@ class GhoghaViewModel(application: Application) : AndroidViewModel(application) 
         updateState { it.copy(chatHistory = it.chatHistory + userMsg + coachMsg) }
     }
 
-    // Subjects & Tasks
     fun addSubject(name: String, colorHex: Long) {
         val clean = name.trim()
         if (clean.isEmpty()) return
@@ -414,6 +479,7 @@ class GhoghaViewModel(application: Application) : AndroidViewModel(application) 
                 cycleNumber = it.cycleNumber + 1,
                 cycleStartDate = todayStr,
                 monthLogs = emptyMap(),
+                sessionLogs = emptyList(),
                 archivedMonths = listOf(arch) + it.archivedMonths
             )
         }

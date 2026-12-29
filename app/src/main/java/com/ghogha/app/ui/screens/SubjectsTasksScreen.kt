@@ -28,7 +28,7 @@ fun SubjectsTasksScreen(vm: GhoghaViewModel) {
     val state by vm.state.collectAsState()
     var newSubject by remember { mutableStateOf("") }
     var newTask by remember { mutableStateOf("") }
-    var selectedSubId by remember { mutableStateOf(state.activeSubjectId) }
+    val selectedSubId = state.activeSubjectId
 
     Column(
         modifier = Modifier
@@ -37,7 +37,6 @@ fun SubjectsTasksScreen(vm: GhoghaViewModel) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Tasks Section
         Text("✅ ریزتسک‌های روزانه (+۲۵ XP)", color = TextPrimary, fontWeight = FontWeight.Black, fontSize = 16.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
@@ -82,14 +81,13 @@ fun SubjectsTasksScreen(vm: GhoghaViewModel) {
                     Text(sub?.name ?: "عمومی", color = TextMuted, fontSize = 11.sp)
                 }
                 IconButton(onClick = { vm.deleteTask(task.id) }) {
-                    Icon(Icons.Default.Delete, contentDescription = "حذف", tint = NeonRose)
+                    Icon(Icons.Default.Delete, contentDescription = "حذف", tint = CalmCoral)
                 }
             }
         }
 
         HorizontalDivider(color = CardBorder)
 
-        // Subjects Section
         Text("📚 دروس کنکور ارشد", color = TextPrimary, fontWeight = FontWeight.Black, fontSize = 16.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
@@ -103,14 +101,14 @@ fun SubjectsTasksScreen(vm: GhoghaViewModel) {
             Button(
                 onClick = {
                     if (newSubject.isNotBlank()) {
-                        val colors = listOf(0xFF06B6D4, 0xFF10B981, 0xFFF59E0B, 0xFFF43F5E, 0xFF8B5CF6)
+                        val colors = listOf(0xFF5FA8D3, 0xFF52B788, 0xFFF3C677, 0xFFB39DDB, 0xFF81A1C1)
                         vm.addSubject(newSubject, colors.random())
                         newSubject = ""
                     }
                 },
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = NeonCyan)
-            ) { Text("+", color = Color(0xFF020617), fontWeight = FontWeight.Black) }
+                colors = ButtonDefaults.buttonColors(containerColor = CalmTeal)
+            ) { Text("+", color = Color(0xFF0A1412), fontWeight = FontWeight.Black) }
         }
 
         state.subjects.forEach { sub ->
@@ -123,12 +121,7 @@ fun SubjectsTasksScreen(vm: GhoghaViewModel) {
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(14.dp)
-                        .clip(CircleShape)
-                        .background(Color(sub.colorHex))
-                )
+                Box(modifier = Modifier.size(14.dp).clip(CircleShape).background(Color(sub.colorHex)))
                 Spacer(Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(sub.name, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)

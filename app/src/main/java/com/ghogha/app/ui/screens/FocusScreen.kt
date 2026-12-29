@@ -1,11 +1,14 @@
 package com.ghogha.app.ui.screens
 
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -38,6 +41,7 @@ fun FocusScreen(vm: GhoghaViewModel) {
 
     val todayLog = vm.todayLog()
     val cycleDay = vm.currentCycleDay()
+    val todaySessions = vm.sessionsForDay(cycleDay)
     val activeSubject = state.subjects.firstOrNull { it.id == state.activeSubjectId } ?: state.subjects.first()
 
     val totalSecs = mode.minutes * 60
@@ -46,270 +50,313 @@ fun FocusScreen(vm: GhoghaViewModel) {
     val secs = remaining % 60
     val timeText = "${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}".toFaDigits()
 
+    val infiniteTransition = rememberInfiniteTransition(label = "breath")
+    val haloAlpha by infiniteTransition.animateFloat(
+        initialValue = 0.10f,
+        targetValue = if (isRunning) 0.28f else 0.14f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "halo"
+    )
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Header stats strip
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            StatBadge("رتبه", rankForXp(state.xp), "${state.xp.toFa()} XP", NeonEmerald, Modifier.weight(1f))
-            StatBadge("انضباط", "${state.disciplineScore.toFa()}٪", "روز ${cycleDay.toFa()} از ۳۰", NeonCyan, Modifier.weight(1f))
-            StatBadge("تخلف امروز", todayLog.violations.toFa(), "${todayLog.minutes.toFa()} د مطالعه", NeonRose, Modifier.weight(1f))
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            GlassStatPill("رتبه", rankForXp(state.xp), "${state.xp.toFa()} XP", CalmSage, Modifier.weight(1f))
+            GlassStatPill("انضباط", "${state.disciplineScore.toFa()}٪", "روز ${cycleDay.toFa()} از ۳۰", CalmTeal, Modifier.weight(1f))
+            GlassStatPill("امروز", "${todayLog.minutes.toFa()} د", "${todayLog.violations.toFa()} تخلف", CalmSand, Modifier.weight(1f))
         }
 
-        // Golden 2-minute anti-procrastination button
-        Button(
-            onClick = { vm.startTwoMinuteIgnition() },
-            modifier = Modifier.fillMaxWidth().height(50.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
-            contentPadding = PaddingValues()
+        GlassCard(
+            cornerRadius = 30.dp,
+            accentBorder = if (isRunning) CalmSage else CardBorder,
+            padding = 18.dp
         ) {
-            Box(
+            Row(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .background(Brush.horizontalGradient(listOf(NeonAmber, Color(0xFFEA580C)))),
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(CalmBg.copy(alpha = 0.7f))
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                TimerMode.entries.forEach { m ->
+                    val sel = m == mode
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (sel) CalmSage.copy(alpha = 0.22f) else Color.Transparent)
+                            .clickable { vm.selectTimerMode(m) }
+                            .padding(vertical = 9.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            m.labelFa,
+                            color = if (sel) CalmSage else TextMuted,
+                            fontSize = 11.sp,
+                            fontWeight = if (sel) FontWeight.Black else FontWeight.Medium,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(18.dp))
+
+            val ringColors = when (mode) {
+                TimerMode.IGNITION -> listOf(CalmSand, Color(0xFFE0A96D))
+                TimerMode.POMODORO -> listOf(CalmSage, CalmTeal)
+                TimerMode.KONKUR -> listOf(CalmTeal, CalmLavender)
+                TimerMode.BREAK -> listOf(CalmLavender, CalmSage)
+            }
+
+            Box(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text("تنبلم! فقط ۲ دقیقه شروع کن ⚡", color = Color(0xFF090E1A), fontWeight = FontWeight.Black, fontSize = 14.sp)
+                Box(modifier = Modifier.size(226.dp), contentAlignment = Alignment.Center) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(ringColors.first().copy(alpha = haloAlpha), Color.Transparent)
+                            ),
+                            radius = size.minDimension * 0.56f
+                        )
+                        drawArc(
+                            color = Color(0xFF1F323A),
+                            startAngle = 0f,
+                            sweepAngle = 360f,
+                            useCenter = false,
+                            style = Stroke(width = 22f, cap = StrokeCap.Round)
+                        )
+                        drawArc(
+                            brush = Brush.sweepGradient(ringColors + ringColors.first()),
+                            startAngle = -90f,
+                            sweepAngle = 360f * progress,
+                            useCenter = false,
+                            style = Stroke(width = 22f, cap = StrokeCap.Round)
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(99.dp))
+                                .background(if (isRunning) CalmSage.copy(alpha = 0.16f) else CalmBg)
+                                .padding(horizontal = 10.dp, vertical = 3.dp)
+                        ) {
+                            Text(
+                                if (isRunning) "🔒 تمرکز عمیق" else "آماده شروع",
+                                color = if (isRunning) CalmSage else TextMuted,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text(timeText, color = TextPrimary, fontSize = 48.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                        Text(activeSubject.name, color = CalmTeal, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
             }
-        }
 
-        // Anti-cheat radar toggle
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(CardBg)
-                .border(1.dp, if (state.focusGuardEnabled) NeonRose.copy(alpha = 0.4f) else CardBorder, RoundedCornerShape(16.dp))
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text("رادار ضد خروج از برنامه", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                Text("خروج وسط تایمر = نوتیف تیکه‌دار + جریمه XP", color = TextMuted, fontSize = 11.sp)
+            Spacer(Modifier.height(14.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                state.subjects.forEach { sub ->
+                    val sel = sub.id == state.activeSubjectId
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(99.dp))
+                            .background(if (sel) Color(sub.colorHex).copy(alpha = 0.22f) else CalmBg.copy(alpha = 0.6f))
+                            .border(1.dp, if (sel) Color(sub.colorHex) else CardBorder, RoundedCornerShape(99.dp))
+                            .clickable { vm.setActiveSubject(sub.id) }
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(Color(sub.colorHex)))
+                        Text(sub.name, color = if (sel) TextPrimary else TextMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
             }
-            Switch(checked = state.focusGuardEnabled, onCheckedChange = { vm.toggleFocusGuard(it) })
-        }
 
-        // Timer modes
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            TimerMode.entries.forEach { m ->
-                val sel = m == mode
+            Spacer(Modifier.height(12.dp))
+
+            OutlinedTextField(
+                value = microGoal,
+                onValueChange = { vm.setMicroGoal(it) },
+                placeholder = { Text("تعهد این جلسه (مثلاً: حل ۱۰ تست فصل ۱)", fontSize = 12.sp, color = TextMuted) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp)
+            )
+
+            Spacer(Modifier.height(12.dp))
+
+            Button(
+                onClick = { vm.onStartOrAbortClick() },
+                modifier = Modifier.fillMaxWidth().height(54.dp),
+                shape = RoundedCornerShape(18.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
+                contentPadding = PaddingValues()
+            ) {
                 Box(
                     modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (sel) NeonCyan.copy(alpha = 0.2f) else CardBg)
-                        .border(1.dp, if (sel) NeonCyan else CardBorder, RoundedCornerShape(12.dp))
-                        .clickable { vm.selectTimerMode(m) }
-                        .padding(vertical = 10.dp, horizontal = 4.dp),
+                        .fillMaxSize()
+                        .background(
+                            if (isRunning && !mode.isBreak)
+                                Brush.horizontalGradient(listOf(CalmCoral, Color(0xFFD96B6B)))
+                            else
+                                Brush.horizontalGradient(listOf(CalmSage, CalmTeal))
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        m.labelFa,
-                        color = if (sel) NeonCyan else TextMuted,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1
+                        text = when {
+                            isRunning && mode.isBreak -> "پایان استراحت ⏹"
+                            isRunning -> "توقف / انصراف (دارای جریمه) ⛔"
+                            else -> "قفل کردن تعهد و شروع تمرکز ▶"
+                        },
+                        color = Color(0xFF071310),
+                        fontWeight = FontWeight.Black,
+                        fontSize = 14.sp
                     )
                 }
             }
+
+            Spacer(Modifier.height(6.dp))
+
+            TextButton(onClick = { vm.startTwoMinuteIgnition() }, modifier = Modifier.fillMaxWidth()) {
+                Text("⚡ حسش نیست؟ فقط ۲ دقیقه استارت بزن!", color = CalmSand, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            }
         }
 
-        // Circular Timer Card
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(CardBg)
-                .border(1.dp, CardBorder, RoundedCornerShape(24.dp))
-                .padding(vertical = 22.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            val ringColor = when (mode) {
-                TimerMode.IGNITION -> NeonAmber
-                TimerMode.POMODORO -> NeonEmerald
-                TimerMode.KONKUR -> NeonCyan
-                TimerMode.BREAK -> NeonViolet
-            }
-            Box(modifier = Modifier.size(210.dp), contentAlignment = Alignment.Center) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    drawArc(
-                        color = Color(0xFF1E293B),
-                        startAngle = 0f,
-                        sweepAngle = 360f,
-                        useCenter = false,
-                        style = Stroke(width = 22f, cap = StrokeCap.Round)
-                    )
-                    drawArc(
-                        color = ringColor,
-                        startAngle = -90f,
-                        sweepAngle = 360f * progress,
-                        useCenter = false,
-                        style = Stroke(width = 22f, cap = StrokeCap.Round)
-                    )
+        GlassCard(cornerRadius = 22.dp, padding = 14.dp) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("🛡️ رادار ضد خروج از برنامه", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("خروج وسط تایمر = نوتیف تیکه‌دار + جریمه XP", color = TextMuted, fontSize = 11.sp)
                 }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        if (isRunning) "🔒 قفل تمرکز فعال" else "آماده شروع",
-                        color = if (isRunning) NeonRose else TextMuted,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(timeText, color = TextPrimary, fontSize = 44.sp, fontWeight = FontWeight.Black)
-                    Text(activeSubject.name, color = NeonCyan, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                }
+                Switch(checked = state.focusGuardEnabled, onCheckedChange = { vm.toggleFocusGuard(it) })
             }
-        }
 
-        // Active subject selector chips
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            state.subjects.take(4).forEach { sub ->
-                val sel = sub.id == state.activeSubjectId
-                FilterChip(
-                    selected = sel,
-                    onClick = { vm.setActiveSubject(sub.id) },
-                    label = { Text(sub.name, fontSize = 11.sp, maxLines = 1) }
-                )
-            }
-        }
+            Spacer(Modifier.height(12.dp))
+            HorizontalDivider(color = CardBorder.copy(alpha = 0.6f))
+            Spacer(Modifier.height(12.dp))
 
-        // Micro-commitment input
-        OutlinedTextField(
-            value = microGoal,
-            onValueChange = { vm.setMicroGoal(it) },
-            label = { Text("تعهد این جلسه (مثلاً: حل ۱۰ تست فصل ۱)") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp)
-        )
-
-        // Start / Abort button
-        Button(
-            onClick = { vm.onStartOrAbortClick() },
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = if (isRunning && !mode.isBreak) NeonRose else NeonEmerald
-            )
-        ) {
-            Text(
-                text = when {
-                    isRunning && mode.isBreak -> "پایان استراحت ⏹"
-                    isRunning -> "توقف / انصراف (دارای جریمه سنگین) ⛔"
-                    else -> "قفل کردن تعهد و شروع تمرکز ▶"
-                },
-                color = if (isRunning && !mode.isBreak) Color.White else Color(0xFF020617),
-                fontWeight = FontWeight.Black,
-                fontSize = 14.sp
-            )
-        }
-
-        // Daily goal progress bar
-        val pct = ((todayLog.minutes * 100f) / state.dailyGoalMinutes.coerceAtLeast(1)).coerceIn(0f, 100f)
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .background(CardBg)
-                .border(1.dp, CardBorder, RoundedCornerShape(18.dp))
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
+            val pct = ((todayLog.minutes * 100f) / state.dailyGoalMinutes.coerceAtLeast(1)).coerceIn(0f, 100f)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("هدف مطالعه امروز", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                Text(
-                    "${todayLog.minutes.toFa()} / ${state.dailyGoalMinutes.toFa()} دقیقه (${pct.toInt().toFa()}٪)",
-                    color = NeonEmerald,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp
-                )
+                Text("🎯 هدف مطالعه امروز", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text("${todayLog.minutes.toFa()} / ${state.dailyGoalMinutes.toFa()} د (${pct.toInt().toFa()}٪)", color = CalmSage, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             }
+            Spacer(Modifier.height(8.dp))
             LinearProgressIndicator(
                 progress = { pct / 100f },
-                modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(99.dp)),
-                color = if (pct >= 100f) NeonEmerald else NeonCyan,
-                trackColor = Color(0xFF1E293B)
+                modifier = Modifier.fillMaxWidth().height(9.dp).clip(RoundedCornerShape(99.dp)),
+                color = CalmSage,
+                trackColor = Color(0xFF1F323A)
             )
         }
+
+        GlassCard(cornerRadius = 22.dp, padding = 14.dp) {
+            Text("🕒 ریزساعت مطالعه امروز", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Spacer(Modifier.height(8.dp))
+            if (todaySessions.isEmpty()) {
+                Text("هنوز جلسه‌ای امروز ثبت نشده. اولین جلسه رو با آرامش شروع کن 🌿", color = TextMuted, fontSize = 12.sp)
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    todaySessions.forEach { sess ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(CalmBg.copy(alpha = 0.7f))
+                                .border(1.dp, CardBorder.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(sess.subjectName, color = CalmTeal, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                if (sess.microGoal.isNotBlank()) {
+                                    Text(sess.microGoal, color = TextMuted, fontSize = 11.sp, maxLines = 1)
+                                }
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text("${sess.startTime.toFaDigits()} تا ${sess.endTime.toFaDigits()}", color = CalmSage, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Text("${sess.durationMinutes.toFa()} دقیقه", color = TextMuted, fontSize = 10.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
     }
 
-    // Strict Anti-Quit Dialog
     if (showAbort) {
         var typed by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { vm.dismissAbortDialog() },
-            containerColor = CardBg,
-            title = { Text("⛔ واقعاً می‌خوای جا بزنی؟", color = NeonRose, fontWeight = FontWeight.Black) },
+            containerColor = CardBgSolid,
+            title = { Text("⛔ واقعاً می‌خوای جا بزنی؟", color = CalmCoral, fontWeight = FontWeight.Black) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("تایمر هنوز روشنه! اگه الان لغو کنی جریمه XP و افت انضباط می‌خوری.", color = TextMuted, fontSize = 12.sp)
                     Text("برای انصراف، دقیقاً این جمله رو بنویس:", color = TextPrimary, fontSize = 12.sp)
-                    Text(ABORT_PHRASE, color = NeonAmber, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    OutlinedTextField(
-                        value = typed,
-                        onValueChange = { typed = it },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    Text(ABORT_PHRASE, color = CalmSand, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    OutlinedTextField(value = typed, onValueChange = { typed = it }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 }
             },
             confirmButton = {
                 Button(
                     onClick = { vm.confirmStrictAbort() },
                     enabled = typed.trim() == ABORT_PHRASE,
-                    colors = ButtonDefaults.buttonColors(containerColor = NeonRose)
-                ) { Text("تایید انصراف") }
+                    colors = ButtonDefaults.buttonColors(containerColor = CalmCoral)
+                ) { Text("تایید انصراف", color = Color(0xFF071310)) }
             },
             dismissButton = {
                 Button(
                     onClick = { vm.dismissAbortDialog() },
-                    colors = ButtonDefaults.buttonColors(containerColor = NeonEmerald)
-                ) { Text("برمی‌گردم به درس 💪", color = Color(0xFF020617)) }
+                    colors = ButtonDefaults.buttonColors(containerColor = CalmSage)
+                ) { Text("برمی‌گردم به درس 🌿", color = Color(0xFF071310)) }
             }
         )
     }
 
-    // 2-Minute Ignition Done Dialog
     if (showIgnitionDone) {
         AlertDialog(
             onDismissRequest = { vm.dismissIgnitionDialog() },
-            containerColor = CardBg,
-            title = { Text("🔥 موتور روشن شد!", color = NeonAmber, fontWeight = FontWeight.Black) },
-            text = { Text("۲ دقیقه اول رو رد کردی! الان که مغزت گرم شده، کدوم جلسه رو می‌زنی؟", color = TextPrimary) },
+            containerColor = CardBgSolid,
+            title = { Text("🌿 موتور روشن شد!", color = CalmSand, fontWeight = FontWeight.Black) },
+            text = { Text("۲ دقیقه اول رو رد کردی! الان کدوم جلسه رو می‌زنی؟", color = TextPrimary) },
             confirmButton = {
-                Button(onClick = { vm.continueFromIgnition(TimerMode.POMODORO) }) {
-                    Text("۲۵ دقیقه (پومودورو) 🚀")
-                }
+                Button(onClick = { vm.continueFromIgnition(TimerMode.POMODORO) }) { Text("۲۵ دقیقه 🚀") }
             },
             dismissButton = {
-                OutlinedButton(onClick = { vm.continueFromIgnition(TimerMode.KONKUR) }) {
-                    Text("۵۰ دقیقه (کنکوری) ⚡")
-                }
+                OutlinedButton(onClick = { vm.continueFromIgnition(TimerMode.KONKUR) }) { Text("۵۰ دقیقه ⚡") }
             }
         )
     }
 }
 
 @Composable
-private fun StatBadge(title: String, value: String, sub: String, accent: Color, modifier: Modifier) {
+private fun GlassStatPill(title: String, value: String, sub: String, accent: Color, modifier: Modifier) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(18.dp))
             .background(CardBg)
-            .border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
-            .padding(10.dp),
+            .border(1.dp, accent.copy(alpha = 0.28f), RoundedCornerShape(18.dp))
+            .padding(vertical = 10.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(title, color = TextMuted, fontSize = 10.sp)

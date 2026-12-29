@@ -22,7 +22,8 @@ import com.ghogha.app.viewmodel.GhoghaViewModel
 @Composable
 fun NotificationSettingsScreen(
     vm: GhoghaViewModel,
-    onRequestPermission: () -> Unit
+    onRequestPermission: () -> Unit,
+    onBack: () -> Unit
 ) {
     val state by vm.state.collectAsState()
     var prefs by remember(state.notificationPrefs) { mutableStateOf(state.notificationPrefs) }
@@ -34,8 +35,10 @@ fun NotificationSettingsScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("🔔 تنظیمات نوتیفیکیشن سختگیرانه", color = TextPrimary, fontWeight = FontWeight.Black, fontSize = 17.sp)
-        Text("نوتیفیکیشن‌ها حتی وقتی برنامه بسته است توسط سیستم اندروید (WorkManager) ارسال می‌شوند.", color = TextMuted, fontSize = 12.sp)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+            Text("🔔 تنظیمات نوتیفیکیشن", color = TextPrimary, fontWeight = FontWeight.Black, fontSize = 17.sp)
+            TextButton(onClick = onBack) { Text("بازگشت", color = CalmTeal) }
+        }
 
         Column(
             modifier = Modifier
@@ -51,30 +54,16 @@ fun NotificationSettingsScreen(
                 Switch(checked = prefs.enabled, onCheckedChange = { prefs = prefs.copy(enabled = it) })
             }
 
-            Text("شروع بازه نوتیف (بیداری): ساعت ${prefs.wakeHour.toFa()}:۰۰", color = NeonCyan, fontSize = 13.sp)
-            Slider(
-                value = prefs.wakeHour.toFloat(),
-                onValueChange = { prefs = prefs.copy(wakeHour = it.toInt()) },
-                valueRange = 5f..12f,
-                steps = 6
-            )
+            Text("شروع بازه نوتیف (بیداری): ساعت ${prefs.wakeHour.toFa()}:۰۰", color = CalmTeal, fontSize = 13.sp)
+            Slider(value = prefs.wakeHour.toFloat(), onValueChange = { prefs = prefs.copy(wakeHour = it.toInt()) }, valueRange = 5f..12f, steps = 6)
 
-            Text("پایان بازه نوتیف (خواب): ساعت ${prefs.sleepHour.toFa()}:۰۰", color = NeonAmber, fontSize = 13.sp)
-            Slider(
-                value = prefs.sleepHour.toFloat(),
-                onValueChange = { prefs = prefs.copy(sleepHour = it.toInt()) },
-                valueRange = 19f..23f,
-                steps = 3
-            )
+            Text("پایان بازه نوتیف (خواب): ساعت ${prefs.sleepHour.toFa()}:۰۰", color = CalmSand, fontSize = 13.sp)
+            Slider(value = prefs.sleepHour.toFloat(), onValueChange = { prefs = prefs.copy(sleepHour = it.toInt()) }, valueRange = 19f..23f, steps = 3)
 
             Text("بازه تکرار نوتیفیکیشن‌ها:", color = TextPrimary, fontSize = 13.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(1, 2, 3, 4).forEach { h ->
-                    FilterChip(
-                        selected = prefs.intervalHours == h,
-                        onClick = { prefs = prefs.copy(intervalHours = h) },
-                        label = { Text("هر ${h.toFa()} ساعت") }
-                    )
+                    FilterChip(selected = prefs.intervalHours == h, onClick = { prefs = prefs.copy(intervalHours = h) }, label = { Text("هر ${h.toFa()} ساعت") })
                 }
             }
 
@@ -96,9 +85,9 @@ fun NotificationSettingsScreen(
             },
             modifier = Modifier.fillMaxWidth().height(50.dp),
             shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = NeonEmerald)
+            colors = ButtonDefaults.buttonColors(containerColor = CalmSage)
         ) {
-            Text("ذخیره و برنامه‌ریزی نوتیفیکیشن‌ها ✅", color = Color(0xFF020617), fontWeight = FontWeight.Black)
+            Text("ذخیره تنظیمات نوتیفیکیشن ✅", color = Color(0xFF0A1412), fontWeight = FontWeight.Black)
         }
 
         OutlinedButton(
@@ -109,7 +98,7 @@ fun NotificationSettingsScreen(
             modifier = Modifier.fillMaxWidth().height(48.dp),
             shape = RoundedCornerShape(16.dp)
         ) {
-            Text("تست نوتیفیکیشن تیکه‌دار همین الان 🔔", color = NeonAmber, fontWeight = FontWeight.Bold)
+            Text("تست نوتیفیکیشن تیکه‌دار همین الان 🔔", color = CalmSand, fontWeight = FontWeight.Bold)
         }
     }
 }
