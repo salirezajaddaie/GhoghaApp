@@ -43,6 +43,14 @@
             android:exported="false" />
 
         <receiver
+            android:name=".notifications.TaskReminderReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".notifications.PrayerAlarmReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".notifications.BootReceiver"
             android:exported="false">
             <intent-filter>

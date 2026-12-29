@@ -12,6 +12,8 @@ class BootReceiver : BroadcastReceiver() {
             val state = StorageManager(context).loadState()
             NotificationHelper.scheduleReminders(context, state.notificationPrefs)
             AlarmScheduler.rescheduleAll(context, state.alarms)
+            PrayerScheduler.scheduleAll(context, state.prayerSettings)
+            state.personalReminders.filterNot { it.done }.forEach { PrayerScheduler.schedulePersonalReminder(context, it) }
         }
     }
 }

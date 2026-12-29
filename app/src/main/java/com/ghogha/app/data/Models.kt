@@ -31,6 +31,54 @@ enum class TimerMode(
     BREAK("break", "استراحت", 5, true)
 }
 
+enum class PrayerCity(
+    val key: String,
+    val titleFa: String,
+    val lat: Double,
+    val lng: Double
+) {
+    QOM("qom", "قم", 34.6416, 50.8746),
+    TEHRAN("tehran", "تهران", 35.6892, 51.3890),
+    TABRIZ("tabriz", "تبریز", 38.0962, 46.2738);
+
+    companion object {
+        fun fromKey(k: String): PrayerCity =
+            entries.firstOrNull { it.key == k } ?: TEHRAN
+    }
+}
+
+data class PrayerSettings(
+    val city: PrayerCity = PrayerCity.TEHRAN,
+    val notifyFajr: Boolean = true,
+    val notifyDhuhr: Boolean = true,
+    val notifyMaghrib: Boolean = true
+)
+
+data class WorkSchedule(
+    val enabled: Boolean = true,
+    val startHour: Int = 8,
+    val endHour: Int = 16,
+    val muteTauntsDuringWork: Boolean = true
+)
+
+data class PersonalReminder(
+    val id: Int,
+    val title: String,
+    val hour: Int,
+    val minute: Int,
+    val done: Boolean = false
+)
+
+data class KonkurProfile(
+    val examDateIso: String = "2027-05-07",
+    val langPct: Int = 45,
+    val mathPct: Int = 55,
+    val spec1Pct: Int = 60,
+    val spec2Pct: Int = 55,
+    val gpa: Double = 17.5,
+    val plannedDailyHours: Double = 4.0
+)
+
 data class SubjectItem(
     val id: String,
     val name: String,
@@ -51,8 +99,8 @@ data class StudySessionLog(
     val dateIso: String,
     val subjectId: String,
     val subjectName: String,
-    val startTime: String, // HH:mm
-    val endTime: String,   // HH:mm
+    val startTime: String,
+    val endTime: String,
     val durationMinutes: Int,
     val microGoal: String = ""
 )
@@ -120,7 +168,11 @@ data class AppState(
     val alarms: List<AlarmItem> = emptyList(),
     val archivedMonths: List<ArchivedMonth> = emptyList(),
     val chatHistory: List<ChatMessage> = defaultChat(),
-    val notificationPrefs: NotificationPrefs = NotificationPrefs()
+    val notificationPrefs: NotificationPrefs = NotificationPrefs(),
+    val konkurProfile: KonkurProfile = KonkurProfile(),
+    val workSchedule: WorkSchedule = WorkSchedule(),
+    val personalReminders: List<PersonalReminder> = emptyList(),
+    val prayerSettings: PrayerSettings = PrayerSettings()
 )
 
 fun defaultSubjects(): List<SubjectItem> = listOf(
@@ -141,7 +193,7 @@ fun defaultChat(): List<ChatMessage> = listOf(
     ChatMessage(
         id = "init-1",
         isCoach = true,
-        text = "سلام! من «فرمانده غوغا» هستم. قراره ۳۰ روز زیر ذره‌بین من باشی، ساعت دقیق مطالعه‌ات ثبت بشه و حتی با آلارم ۴ پیامی بیدارت کنم! یا بهانه بیار تا خردش کنم، یا همین الان ۲ دقیقه شروع کن.",
+        text = "سلام! من «فرمانده غوغا» هستم. هم حواسم به کار و درس و کنکور ارشدت هست، هم اوقات نماز و آرامشت. هر وقت خسته شدی، بهانه داشتی یا خواستی وضعیت رتبه‌ات رو بررسی کنیم، همینجا باهام حرف بزن!",
         showIgnitionAction = true
     )
 )
