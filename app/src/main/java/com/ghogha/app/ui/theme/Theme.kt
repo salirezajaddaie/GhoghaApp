@@ -260,6 +260,17 @@ fun AuroraBackground(
                 radius = size.width * 0.68f,
                 center = Offset(size.width * 0.85f, size.height * 0.82f)
             )
+            val leafColor = p.primary.copy(alpha = if (p.isDark) 0.14f else 0.11f)
+            for (i in 0..4) {
+                val fx = size.width * (0.04f + i * 0.045f)
+                val fy = size.height * (0.06f + i * 0.032f)
+                drawOval(color = leafColor, topLeft = Offset(fx, fy), size = androidx.compose.ui.geometry.Size(34f + i * 4f, 16f + i * 2f))
+            }
+            for (i in 0..4) {
+                val fx = size.width * (0.76f + i * 0.04f)
+                val fy = size.height * (0.78f + i * 0.028f)
+                drawOval(color = leafColor, topLeft = Offset(fx, fy), size = androidx.compose.ui.geometry.Size(38f - i * 3f, 18f))
+            }
         }
         content()
     }

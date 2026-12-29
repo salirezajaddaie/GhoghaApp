@@ -37,6 +37,7 @@ fun NotificationSettingsScreen(
     var prefs by remember(state.notificationPrefs) { mutableStateOf(state.notificationPrefs) }
     var newSubName by remember { mutableStateOf("") }
     var newSubCoeff by remember { mutableIntStateOf(2) }
+    var apiKeyInput by remember(state.geminiApiKey) { mutableStateOf(state.geminiApiKey) }
 
     Column(
         modifier = Modifier
@@ -48,6 +49,27 @@ fun NotificationSettingsScreen(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
             Text(if (isFa) "⚙️ تنظیمات، ظاهر، زبان و دروس" else "⚙️ Settings, Themes & Subjects", color = TextPrimary, fontWeight = FontWeight.Black, fontSize = 16.sp)
             TextButton(onClick = onBack) { Text(if (isFa) "بازگشت" else "Back", color = CalmTeal) }
+        }
+
+        // 0. Real AI Coach (Gemini API Key)
+        GlassCard(cornerRadius = 22.dp, accentBorder = CalmSage, padding = 14.dp) {
+            Text(if (isFa) "🤖 هوش مصنوعی واقعی فرمانده (Gemini API)" else "🤖 Real AI Coach (Gemini API)", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(if (isFa) "کلید رایگان Google AI Studio را وارد کن تا چت کاملاً هوشمند و غیرتکراری شود:" else "Paste your free Gemini API key for real AI coaching:", color = TextMuted, fontSize = 11.sp)
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = apiKeyInput,
+                onValueChange = { apiKeyInput = it },
+                placeholder = { Text("AIzaSy...", fontSize = 12.sp) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp)
+            )
+            Spacer(Modifier.height(6.dp))
+            Button(
+                onClick = { vm.setGeminiApiKey(apiKeyInput) },
+                modifier = Modifier.fillMaxWidth().height(44.dp),
+                shape = RoundedCornerShape(12.dp)
+            ) { Text(if (isFa) "ذخیره کلید هوش مصنوعی 🤖" else "Save AI Key 🤖", fontWeight = FontWeight.Black) }
         }
 
         // 1. Language Switcher (FA / EN)

@@ -130,12 +130,32 @@ fun FocusScreen(vm: GhoghaViewModel) {
                             ),
                             radius = size.minDimension * 0.56f
                         )
+                        val cx = size.width / 2f
+                        val cy = size.height / 2f
+                        val outerR = size.minDimension * 0.43f
+                        for (tick in 0 until 60) {
+                            val angleRad = Math.toRadians(tick * 6.0 - 90.0)
+                            val isMajor = tick % 5 == 0
+                            val innerR = outerR - if (isMajor) 14f else 7f
+                            drawLine(
+                                color = if (isMajor) ringColors.first().copy(alpha = 0.55f) else Color(0x446B776C),
+                                start = androidx.compose.ui.geometry.Offset(
+                                    cx + (innerR * kotlin.math.cos(angleRad)).toFloat(),
+                                    cy + (innerR * kotlin.math.sin(angleRad)).toFloat()
+                                ),
+                                end = androidx.compose.ui.geometry.Offset(
+                                    cx + (outerR * kotlin.math.cos(angleRad)).toFloat(),
+                                    cy + (outerR * kotlin.math.sin(angleRad)).toFloat()
+                                ),
+                                strokeWidth = if (isMajor) 3f else 1.5f
+                            )
+                        }
                         drawArc(
-                            color = Color(0xFF1F323A),
+                            color = Color(0x336B776C),
                             startAngle = 0f,
                             sweepAngle = 360f,
                             useCenter = false,
-                            style = Stroke(width = 22f, cap = StrokeCap.Round)
+                            style = Stroke(width = 20f, cap = StrokeCap.Round)
                         )
                         drawArc(
                             brush = Brush.sweepGradient(ringColors + ringColors.first()),

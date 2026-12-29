@@ -118,11 +118,11 @@ class StorageManager(context: Context) {
             } else NotificationPrefs()
 
             val loaded = AppState(
-                j.optBoolean("onboardingCompleted", false), AppLanguage.fromKey(j.optString("language", "fa")), AppThemePreset.fromKey(j.optString("themePreset", "matcha_oatmeal")), j.optString("userName", "سرباز"), j.optInt("xp", 0), j.optInt("disciplineScore", 70),
+                j.optBoolean("onboardingCompleted", false), AppLanguage.fromKey(j.optString("language", "fa")), AppThemePreset.fromKey(j.optString("themePreset", "matcha_oatmeal")), j.optString("userName", "سرباز"), j.optInt("xp", 0), j.optInt("disciplineScore", 0),
                 StrictnessLevel.fromKey(j.optString("strictness", "bootcamp")), j.optBoolean("focusGuardEnabled", true), j.optInt("dailyGoalMinutes", 240),
                 j.optInt("cycleNumber", 1), j.optString("cycleStartDate", LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)),
                 j.optString("activeSubjectId", subjects.first().id), subjects, tasks, monthLogs, sessionLogs, alarms, archived,
-                chat.takeLast(30), notifPrefs, konkurProfile, workSchedule, reminders, prayerSettings
+                chat.takeLast(30), notifPrefs, konkurProfile, workSchedule, reminders, prayerSettings, j.optString("geminiApiKey", "")
             )
             checkMonthlyRollover(loaded)
         } catch (e: Exception) {
@@ -155,7 +155,7 @@ class StorageManager(context: Context) {
 
     fun saveState(state: AppState) {
         val j = JSONObject().apply {
-            put("onboardingCompleted", state.onboardingCompleted); put("language", state.language.key); put("themePreset", state.themePreset.key); put("userName", state.userName); put("xp", state.xp); put("disciplineScore", state.disciplineScore)
+            put("onboardingCompleted", state.onboardingCompleted); put("geminiApiKey", state.geminiApiKey); put("language", state.language.key); put("themePreset", state.themePreset.key); put("userName", state.userName); put("xp", state.xp); put("disciplineScore", state.disciplineScore)
             put("strictness", state.strictness.key); put("focusGuardEnabled", state.focusGuardEnabled); put("dailyGoalMinutes", state.dailyGoalMinutes)
             put("cycleNumber", state.cycleNumber); put("cycleStartDate", state.cycleStartDate); put("activeSubjectId", state.activeSubjectId)
             put("subjects", JSONArray().apply { state.subjects.forEach { s -> put(JSONObject().apply { put("id", s.id); put("name", s.name); put("colorHex", s.colorHex); put("minutes", s.minutes); put("coefficient", s.coefficient) }) } })

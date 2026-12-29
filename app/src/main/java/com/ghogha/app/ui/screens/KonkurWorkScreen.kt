@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ghogha.app.data.TehranRealityEngine
 import com.ghogha.app.data.toFa
 import com.ghogha.app.data.toFaDigits
 import com.ghogha.app.ui.theme.*
@@ -35,20 +36,103 @@ fun KonkurWorkScreen(vm: GhoghaViewModel) {
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(CardBg).border(1.dp, CardBorder, RoundedCornerShape(18.dp)).padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            listOf("🎓 پیش‌بینی رتبه و روزشمار", "💼 کار و یادآور شخصی").forEachIndexed { idx, label ->
+            listOf("🏛️ شانس تهران", "📊 شبیه‌ساز درصد", "💼 کار و یادآور").forEachIndexed { idx, label ->
                 val sel = subTab == idx
                 Box(
                     modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (sel) CalmSage.copy(alpha = 0.22f) else Color.Transparent).clickable { subTab = idx }.padding(vertical = 10.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(label, color = if (sel) CalmSage else TextMuted, fontSize = 12.sp, fontWeight = FontWeight.Black)
+                    Text(label, color = if (sel) CalmSage else TextMuted, fontSize = 11.sp, fontWeight = FontWeight.Black, maxLines = 1)
                 }
             }
         }
-        if (subTab == 0) RankPredictorSection(vm) else WorkAndRemindersSection(vm)
+        when (subTab) {
+            0 -> TehranRealitySection(vm)
+            1 -> RankPredictorSection(vm)
+            else -> WorkAndRemindersSection(vm)
+        }
         Spacer(Modifier.height(10.dp))
+    }
+}
+
+@Composable
+private fun TehranRealitySection(vm: GhoghaViewModel) {
+    val state by vm.state.collectAsState()
+    val cycleDay = vm.currentCycleDay()
+    val report = remember(state.monthLogs, state.disciplineScore, state.konkurProfile) {
+        TehranRealityEngine.evaluate(state, cycleDay)
+    }
+
+    GlassCard(
+        cornerRadius = 26.dp,
+        accentBorder = if (report.tehranChancePct >= 65) CalmSage else CalmCoral,
+        padding = 16.dp
+    ) {
+        Text("🏛️ با این طرز خوندن و انضباطت، تهران قبول می‌شی؟", color = TextPrimary, fontWeight = FontWeight.Black, fontSize = 15.sp)
+        Text("ارزیابی کاملاً واقعی و بی‌تعارف فقط بر اساس عملکرد ثبت‌شده تو", color = TextMuted, fontSize = 11.sp)
+        Spacer(Modifier.height(14.dp))
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            RankBox(
+                "شانس قبولی تهران",
+                "${report.tehranChancePct.toFa()}٪",
+                "هدف: دانشگاه‌های تهران",
+                if (report.tehranChancePct >= 65) CalmSage else CalmCoral,
+                Modifier.weight(1f)
+            )
+            RankBox(
+                "رتبه واقعی با این روند",
+                "${report.realisticRankMin.toFa()} تا ${report.realisticRankMax.toFa()}",
+                "بر اساس عمل نه شعار",
+                CalmSand,
+                Modifier.weight(1f)
+            )
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Text(report.verdictTitle, color = if (report.tehranChancePct >= 65) CalmSage else CalmCoral, fontWeight = FontWeight.Black, fontSize = 14.sp)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            report.brutalTruth,
+            color = TextPrimary,
+            fontSize = 12.sp,
+            lineHeight = 20.sp,
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(CalmBg.copy(alpha = 0.7f)).padding(12.dp)
+        )
+    }
+
+    GlassCard(cornerRadius = 22.dp, padding = 14.dp) {
+        Text("📈 آمار واقعی که این حکم رو ساخته:", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Spacer(Modifier.height(8.dp))
+        MetricRow("میانگین مطالعه واقعی تو", "${String.format("%.1f", report.actualDailyAvgHours).toFaDigits()} ساعت در روز", CalmTeal)
+        MetricRow("ساعت لازم روزانه برای تهران", "${String.format("%.1f", report.requiredDailyHoursForTehran).toFaDigits()} ساعت در روز", CalmSand)
+        MetricRow("نمره انضباط فعلی", "${report.disciplineScore.toFa()}٪", if (report.disciplineScore >= 70) CalmSage else CalmCoral)
+        MetricRow("روزهای فعال / تخلفات", "${report.activeDaysCount.toFa()} روز فعال • ${report.totalViolations.toFa()} تخلف", TextMuted)
+    }
+
+    GlassCard(cornerRadius = 22.dp, padding = 14.dp) {
+        Text("🎓 وضعیت قبولی در دانشگاه‌ها با روند فعلی:", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Spacer(Modifier.height(8.dp))
+        report.universityStatusList.forEach { (uni, status) ->
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(12.dp)).background(CalmBg.copy(alpha = 0.65f)).padding(horizontal = 12.dp, vertical = 9.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(uni, color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(status, color = CalmTeal, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MetricRow(label: String, value: String, color: Color) {
+    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, color = TextMuted, fontSize = 12.sp)
+        Text(value, color = color, fontSize = 12.sp, fontWeight = FontWeight.Black)
     }
 }
 
@@ -102,7 +186,7 @@ private fun RankPredictorSection(vm: GhoghaViewModel) {
             colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent), contentPadding = PaddingValues()
         ) {
             Box(modifier = Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(CalmSage, CalmTeal))), contentAlignment = Alignment.Center) {
-                Text("محاسبه و ذخیره پیش‌بینی رتبه 📊", color = Color(0xFF071310), fontWeight = FontWeight.Black)
+                Text("محاسبه و ذخیره پیش‌بینی رتبه 📊", color = LocalGhoghaColors.current.onPrimary, fontWeight = FontWeight.Black)
             }
         }
     }
@@ -121,8 +205,8 @@ private fun RankBox(title: String, rankStr: String, sub: String, color: Color, m
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(title, color = TextMuted, fontSize = 11.sp)
-        Text(rankStr, color = color, fontWeight = FontWeight.Black, fontSize = 24.sp)
-        Text(sub, color = TextMuted, fontSize = 10.sp)
+        Text(rankStr, color = color, fontWeight = FontWeight.Black, fontSize = 20.sp, maxLines = 1)
+        Text(sub, color = TextMuted, fontSize = 10.sp, maxLines = 1)
     }
 }
 
@@ -155,7 +239,7 @@ private fun WorkAndRemindersSection(vm: GhoghaViewModel) {
         }
         Spacer(Modifier.height(8.dp))
         Button(onClick = { vm.updateWorkSchedule(work) }, modifier = Modifier.fillMaxWidth().height(46.dp), shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = CalmTeal)) {
-            Text("ذخیره برنامه کاری 💼", color = Color(0xFF071310), fontWeight = FontWeight.Black)
+            Text("ذخیره برنامه کاری 💼", color = LocalGhoghaColors.current.onPrimary, fontWeight = FontWeight.Black)
         }
     }
 
@@ -173,7 +257,7 @@ private fun WorkAndRemindersSection(vm: GhoghaViewModel) {
         Button(
             onClick = { if (remTitle.isNotBlank()) { vm.addPersonalReminder(remTitle, remHour, remMin); remTitle = "" } },
             modifier = Modifier.fillMaxWidth().height(46.dp), shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = CalmSage)
-        ) { Text("ثبت کار و فعال‌سازی یادآور 🔔", color = Color(0xFF071310), fontWeight = FontWeight.Black) }
+        ) { Text("ثبت کار و فعال‌سازی یادآور 🔔", color = LocalGhoghaColors.current.onPrimary, fontWeight = FontWeight.Black) }
         Spacer(Modifier.height(12.dp))
         state.personalReminders.forEach { r ->
             val rt = "${r.hour.toString().padStart(2, '0')}:${r.minute.toString().padStart(2, '0')}".toFaDigits()

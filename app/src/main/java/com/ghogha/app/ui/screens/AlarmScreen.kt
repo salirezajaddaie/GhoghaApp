@@ -157,6 +157,7 @@ fun AlarmScreen(vm: GhoghaViewModel) {
                             putExtra("alarm_id", 999)
                             putExtra("alarm_label", "تست آلارم ($label)")
                             putExtra("ringtone_uri", ringtoneUri)
+                            putExtra("start_service", true)
                         }
                         context.startActivity(testIntent)
                     },

@@ -190,7 +190,7 @@ data class AppState(
     val themePreset: AppThemePreset = AppThemePreset.MATCHA_OATMEAL,
     val userName: String = "سرباز",
     val xp: Int = 0,
-    val disciplineScore: Int = 70,
+    val disciplineScore: Int = 0,
     val strictness: StrictnessLevel = StrictnessLevel.BOOTCAMP,
     val focusGuardEnabled: Boolean = true,
     val dailyGoalMinutes: Int = 240,
@@ -208,7 +208,8 @@ data class AppState(
     val konkurProfile: KonkurProfile = KonkurProfile(),
     val workSchedule: WorkSchedule = WorkSchedule(),
     val personalReminders: List<PersonalReminder> = emptyList(),
-    val prayerSettings: PrayerSettings = PrayerSettings()
+    val prayerSettings: PrayerSettings = PrayerSettings(),
+    val geminiApiKey: String = ""
 )
 
 fun defaultSubjects(): List<SubjectItem> = listOf(

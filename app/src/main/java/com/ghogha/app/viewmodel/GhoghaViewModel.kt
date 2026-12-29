@@ -256,13 +256,22 @@ class GhoghaViewModel(application: Application) : AndroidViewModel(application) 
 
     fun continueFromIgnition(nextMode: TimerMode) { _showIgnitionDoneDialog.value = false; _timerMode.value = nextMode; _remainingSeconds.value = nextMode.minutes * 60; startTimerInternal() }
 
+    fun setGeminiApiKey(key: String) {
+        updateState { it.copy(geminiApiKey = key.trim()) }
+        showToast("کلید هوش مصنوعی ذخیره شد 🤖")
+    }
+
     fun sendChatMessage(text: String) {
         val clean = text.trim(); if (clean.isEmpty()) return
         val s = _state.value; val log = todayLog(); val pred = getRankPrediction()
         val userMsg = ChatMessage("u-${System.currentTimeMillis()}", false, clean)
-        val reply = SarcasmEngine.replyToUser(clean, s, log.minutes, log.violations, pred.daysRemaining, pred.projectedLikelyRank)
-        val coachMsg = ChatMessage("c-${System.currentTimeMillis() + 1}", true, reply, showIgnitionAction = true)
-        updateState { it.copy(chatHistory = it.chatHistory + userMsg + coachMsg) }
+        updateState { it.copy(chatHistory = it.chatHistory + userMsg) }
+        viewModelScope.launch {
+            val aiReply = GeminiAiClient.askCoach(s.geminiApiKey, clean, s, log.minutes, log.violations, pred.daysRemaining, pred.projectedLikelyRank)
+            val finalReply = aiReply ?: SarcasmEngine.replyToUser(clean, s, log.minutes, log.violations, pred.daysRemaining, pred.projectedLikelyRank)
+            val coachMsg = ChatMessage("c-${System.currentTimeMillis() + 1}", true, finalReply, showIgnitionAction = true)
+            updateState { it.copy(chatHistory = it.chatHistory + coachMsg) }
+        }
     }
 
     fun addSubject(name: String, colorHex: Long) { val c = name.trim(); if (c.isNotEmpty()) updateState { it.copy(subjects = it.subjects + SubjectItem("sub-${System.currentTimeMillis()}", c, colorHex, 0)) } }
